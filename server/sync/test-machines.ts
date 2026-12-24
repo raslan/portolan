@@ -8,6 +8,8 @@ export const machines = new Map<string, Machine>();
 export const off = new Set<string>();
 /** What happens while the answer to a request is on its way, by the path of the request. */
 export const meanwhile = new Map<string, () => void>();
+/** Paths whose next answer is lost on the way back: the other machine does its part, the caller fails. */
+export const lost = new Set<string>();
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -16,6 +18,7 @@ beforeEach(() => {
     if (!machine || off.has(url.hostname)) throw new TypeError("fetch failed");
     const response = await machine.app.request(url.href, init);
     meanwhile.get(url.pathname)?.();
+    if (lost.delete(url.pathname)) throw new TypeError("fetch failed");
     return response;
   });
 });
@@ -25,6 +28,7 @@ afterEach(() => {
   machines.clear();
   off.clear();
   meanwhile.clear();
+  lost.clear();
 });
 
 export async function start(name: string, ...links: string[]): Promise<Machine> {

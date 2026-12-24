@@ -47,6 +47,8 @@ export const introduction = z.object({
   links: z.number(),
   /** How many servers its group has, itself included. */
   servers: z.number(),
+  /** The ids of those servers, itself included. */
+  members: z.array(filled),
 });
 
 /** Asks a machine to give up its own list for this one. */

@@ -22,6 +22,8 @@ A removed server is taken back only by a request whose content lists this machin
 
 **A yes to losing links names one server and a number of links.** Which server is the newcomer depends on who has links and who is in a group, and that can change between the question and the answer. The newcomer counts again right before it replaces its list. If it cannot go through with it, it withdraws from the group that has already added it.
 
+**A join whose answer is lost is finished by asking again.** While the process runs, the machine that started the join remembers who is the newcomer and what the owner agreed to lose. A join or welcome that is asked again changes nothing the second time. A machine that already lists the other one is not asked about links again. The memory is lost on restart.
+
 **Before a join, the other machine calls back.** An address such as `localhost` works in the browser of the owner but not from another machine, and syncing would fail in one direction only.
 
 **Rows from another machine are checked before they are merged.** One invalid value would spread to every machine and break the page on all of them, with no way to repair it from the page.
