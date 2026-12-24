@@ -168,6 +168,44 @@ test("a removed server is refused, keeps its links and cannot remove the others"
   expect(linkNames(pi)).toEqual(linkNames(nas));
 });
 
+test("a server added again stays, even when it reaches a server that has not heard of the join", async () => {
+  const { nas, pi, tower } = await group();
+  nas.library.servers.remove("pi");
+  await settle();
+  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 2 } })).status).toBe(204);
+
+  off.add("nas");
+  await pi.sync.syncNow();
+  off.delete("nas");
+  expect(serverNames(pi).sort()).toEqual(["nas", "pi", "tower"]);
+
+  await settle();
+  for (const machine of [nas, pi, tower]) {
+    expect(serverNames(machine).sort()).toEqual(["nas", "pi", "tower"]);
+  }
+});
+
+test("a server that left is not taken back by one that still has its removal", async () => {
+  const { nas, pi, tower } = await group();
+  nas.library.servers.remove("pi");
+  await settle();
+  expect(serverNames(pi)).toEqual(["pi"]);
+
+  const left = JSON.stringify(pi.store.content());
+  const refused = await tower.app.request("/sync/exchange", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${tower.library.servers.self().key}`,
+      "X-Start-Page-Server": "pi",
+    },
+    body: left,
+  });
+  expect(refused.status).toBe(410);
+  await settle();
+  for (const machine of [nas, tower]) expect(serverNames(machine)).toEqual(["nas", "tower"]);
+  expect(serverNames(pi)).toEqual(["pi"]);
+});
+
 test("a removed server does not push out one that has not heard of the removal yet", async () => {
   const { nas, pi, tower } = await group();
   off.add("tower");

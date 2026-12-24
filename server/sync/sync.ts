@@ -69,10 +69,7 @@ export function createSync(store: LibraryStore, { links, servers }: Library, upl
 
     /** Another machine sends what it has. It gets what this machine has then. */
     receive(sender: string, content: LibraryContent): LibraryContent {
-      if (servers.wasRemoved(sender)) {
-        throw new RemovedFromGroup("This server was removed from the group.");
-      }
-      if (!findOther(sender)) throw new NotInGroup("This server is not in the list there.");
+      checkSender(store, servers, sender, content);
       merge(content);
       exchanges.set(sender, { workedAt: Date.now(), problem: null });
       return store.content();
@@ -81,6 +78,31 @@ export function createSync(store: LibraryStore, { links, servers }: Library, upl
     /** How the last exchange with a server went. */
     exchangeOf: (id: string): Exchange | null => exchanges.get(id) ?? null,
   };
+}
+
+/**
+ * Refuses a sender that is not in the list, or that was removed and is not added back. A removed
+ * server is added back when the content comes from a group that lists this one and the merge leaves
+ * the server there. A server that left starts a history of its own, which lists no one else, so it
+ * stays out. A join can reach a server that still has the removal before the removal is undone
+ * everywhere, so this is checked before the merge.
+ */
+function checkSender(
+  store: LibraryStore,
+  servers: Library["servers"],
+  sender: string,
+  content: LibraryContent,
+): void {
+  if (!servers.wasRemoved(sender)) {
+    if (!servers.others().some((server) => server.id === sender)) {
+      throw new NotInGroup("This server is not in the list there.");
+    }
+    return;
+  }
+  const addedBack =
+    store.isLiveIn(content, "servers", servers.thisServer) &&
+    store.isLiveAfterMerge(content, "servers", sender);
+  if (!addedBack) throw new RemovedFromGroup("This server was removed from the group.");
 }
 
 /** Syncs now, after each change and every half minute. Returns how to stop. */

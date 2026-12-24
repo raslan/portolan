@@ -20,6 +20,10 @@ export interface LibraryStore {
   rows<Name extends TableName>(table: Name): Row<Name>[];
   /** Whether the row was deleted, here or on another machine. */
   wasDeleted(table: TableName, id: string): boolean;
+  /** Whether the content by itself has the row and does not mark it deleted. Nothing is merged. */
+  isLiveIn(content: LibraryContent, table: TableName, id: string): boolean;
+  /** Whether the row would not be deleted after merging the content. Nothing is merged. */
+  isLiveAfterMerge(content: LibraryContent, table: TableName, id: string): boolean;
   /** Makes the changes together, and saves before returning. */
   save(changes: Change[]): void;
   /** Everything, in the form another machine can merge. */
@@ -69,6 +73,13 @@ export function openLibrary(database: Database, machineId: string): LibraryStore
   return {
     rows,
     wasDeleted: (table, id) => store.getCell(table, id, "deleted") === true,
+    isLiveIn: (content, table, id) => isLive(createStore(machineId, content), table, id),
+    isLiveAfterMerge(content, table, id) {
+      const trial = createStore(machineId, undefined);
+      trial.applyMergeableChanges(store.getMergeableContent());
+      trial.applyMergeableChanges(content);
+      return isLive(trial, table, id);
+    },
     save(changes) {
       apply(store, changes);
       persist();
@@ -91,6 +102,11 @@ export function openLibrary(database: Database, machineId: string): LibraryStore
       listeners.push(listener);
     },
   };
+}
+
+/** A row that is there and not marked deleted. */
+function isLive(store: MergeableStore, table: TableName, id: string): boolean {
+  return store.hasRow(table, id) && store.getCell(table, id, "deleted") !== true;
 }
 
 /**
