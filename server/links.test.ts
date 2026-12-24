@@ -72,3 +72,50 @@ test("an address without http:// gets it", async () => {
   await send("POST", "/api/links", linkCalled("Jellyfin", { url: "192.168.1.10:8096" }));
   expect(library.links.list()).toMatchObject([{ url: "http://192.168.1.10:8096" }]);
 });
+
+test("a stale edit that changes only the name keeps an address changed on another machine", async () => {
+  const { logIn, send, library } = testMachine();
+  await logIn();
+  const id = library.links.add(linkCalled("Jellyfin", { url: "http://main:8096" }));
+  library.links.change(id, linkCalled("Jellyfin", { url: "http://moved:8096" }));
+  const response = await send("PUT", `/api/links/${id}`, { name: "Films" });
+  expect(response.status).toBe(204);
+  expect(library.links.list()).toMatchObject([{ name: "Films", url: "http://moved:8096" }]);
+});
+
+/** A logged-in machine with two scopes, Home and Away. */
+async function machineWithScopes() {
+  const machine = testMachine();
+  await machine.logIn();
+  const home = machine.library.scopes.add("Home");
+  const away = machine.library.scopes.add("Away");
+  return { ...machine, home, away };
+}
+
+test("edits to the addresses of two scopes both survive", async () => {
+  const { send, library, home, away } = await machineWithScopes();
+  const id = library.links.add(linkCalled("Jellyfin"));
+  await send("PUT", `/api/links/${id}`, { addresses: { [home]: "http://lan:8096" } });
+  await send("PUT", `/api/links/${id}`, { addresses: { [away]: "http://vpn:8096" } });
+  expect(library.links.list()).toMatchObject([
+    { addresses: { [home]: "http://lan:8096", [away]: "http://vpn:8096" } },
+  ]);
+});
+
+test("an address sent as an empty string clears only that scope", async () => {
+  const { send, library, home, away } = await machineWithScopes();
+  const id = library.links.add(
+    linkCalled("Jellyfin", { addresses: { [home]: "http://lan:8096", [away]: "http://vpn:8096" } }),
+  );
+  await send("PUT", `/api/links/${id}`, { addresses: { [home]: "" } });
+  expect(library.links.list()[0]?.addresses).toEqual({ [away]: "http://vpn:8096" });
+});
+
+test("an empty change is accepted and changes nothing", async () => {
+  const { logIn, send, library } = testMachine();
+  await logIn();
+  const id = library.links.add(linkCalled("Jellyfin"));
+  const response = await send("PUT", `/api/links/${id}`, {});
+  expect(response.status).toBe(204);
+  expect(library.links.list()).toMatchObject([{ name: "Jellyfin", url: "http://main:8096" }]);
+});

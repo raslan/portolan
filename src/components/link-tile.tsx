@@ -14,7 +14,7 @@ interface LinkTileProps {
 export function LinkTile({ marked, ...tile }: LinkTileProps & { marked: boolean }) {
   return (
     <Button asChild variant="shelf" size={tile.layout} data-marked={marked}>
-      <a href={tile.address}>
+      <a href={tile.address} target="_blank" rel="noopener noreferrer">
         <TileContent {...tile} />
       </a>
     </Button>

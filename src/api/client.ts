@@ -1,4 +1,5 @@
 import {
+  type LinkChange,
   type LinkInput,
   type LinkPlace,
   type NamedList,
@@ -25,8 +26,8 @@ export async function addLink(link: LinkInput): Promise<void> {
   await request("POST", "/api/links", link);
 }
 
-export async function changeLink(id: string, link: LinkInput): Promise<void> {
-  await request("PUT", `/api/links/${id}`, link);
+export async function changeLink(id: string, change: LinkChange): Promise<void> {
+  await request("PUT", `/api/links/${id}`, change);
 }
 
 export async function removeLink(id: string): Promise<void> {

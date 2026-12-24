@@ -4,7 +4,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { LinkInput, LinkPlace, NamedList, PageData, Place } from "@shared/library.ts";
+import type {
+  LinkChange,
+  LinkInput,
+  LinkPlace,
+  NamedList,
+  PageData,
+  Place,
+} from "@shared/library.ts";
 import * as api from "@/api/client";
 import type { RequestFailed } from "@/api/request";
 
@@ -33,9 +40,10 @@ export const useLogIn = () => useChange(api.logIn);
 export const useLogOut = (): Change<void> => useChange(api.logOut);
 export const useMakeDefaultScope = () => useChange(api.makeDefaultScope);
 
-/** Adds a link, or changes the one with this id. */
-export const useSaveLink = (id: string | undefined) =>
-  useChange((link: LinkInput) => (id === undefined ? api.addLink(link) : api.changeLink(id, link)));
+export const useAddLink = () => useChange((link: LinkInput) => api.addLink(link));
+/** Changes only the fields in the change. */
+export const useChangeLink = (id: string) =>
+  useChange((change: LinkChange) => api.changeLink(id, change));
 export const useRemoveLink = () => useChange(api.removeLink);
 export const useMoveLink = () =>
   useChange(({ id, place }: { id: string; place: LinkPlace }) => api.moveLink(id, place));

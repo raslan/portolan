@@ -10,6 +10,10 @@ Links, with their scopes, categories, order and icons.
 
 **A link's address for a scope is its own row**, with an id made from both ids. Two machines that fill in different scopes for one link then change different rows, and both survive.
 
+**An edit sends only the fields the owner changed**, measured against the link as the form opened. Fields left out keep what another machine gave them, and an address sent as "" clears only its scope. The page's open tab never sends the whole link back.
+
+**Links open in a new tab**, from the shelf and from Enter in the search box.
+
 **Order is a text key between its neighbours' keys**, so moving a link changes one row. Machines that are apart can hand out the same key. Rows with equal keys sort by id, and a move between them renumbers the whole list.
 
 **Saving can fail after the change is already in memory.** The person gets an error, and the change is stored with the next save that works. The store is saved with a plain statement for this reason: TinyBase's own persister hides errors in a callback.

@@ -26,7 +26,7 @@ test("emptying a scope's address brings the main one back", () => {
   const library = testLibrary();
   const lan = library.scopes.add("LAN");
   const id = library.links.add(linkCalled("Jellyfin", { addresses: { [lan]: "http://lan" } }));
-  library.links.change(id, linkCalled("Jellyfin"));
+  library.links.change(id, { addresses: { [lan]: "" } });
   expect(addressIn(lan, onlyLink(library))).toBe("http://main:8096");
 });
 

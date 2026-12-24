@@ -20,6 +20,7 @@ test("the owner adds, changes and deletes a link", async ({ page, newMachine }) 
     "href",
     "http://192.168.1.10:8096",
   );
+  await expect(page.getByRole("link", { name: "Films" })).toHaveAttribute("target", "_blank");
 });
 
 test("a mistake in the form is explained next to the field", async ({ page, newMachine }) => {
@@ -41,8 +42,9 @@ test("slash, a search and Enter open the first match", async ({ page, newMachine
   await page.keyboard.press("/");
   await page.keyboard.type("page");
   await expect(page.getByRole("link")).toHaveCount(1);
+  const tab = page.waitForEvent("popup");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(`${machine.url}/?opened`);
+  await expect(await tab).toHaveURL(`${machine.url}/?opened`);
 });
 
 test("the page asks nothing of the internet", async ({ page, newMachine }) => {

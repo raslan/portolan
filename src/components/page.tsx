@@ -55,7 +55,8 @@ function LoadedPage({ page }: { page: PageData }) {
           value: search,
           onChange: setSearch,
           onSubmit: () => {
-            if (enterOpens) window.location.assign(addressIn(scope, enterOpens));
+            if (enterOpens)
+              window.open(addressIn(scope, enterOpens), "_blank", "noopener,noreferrer");
           },
         }}
         view={shown}

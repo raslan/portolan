@@ -43,6 +43,11 @@ export const linkInput = z.strictObject({
   category: optionalName,
 });
 
+/** What changes on a link: only the fields sent. An address sent as "" clears that scope's own address. */
+export const linkChange = linkInput.partial().extend({
+  addresses: z.record(id, webAddress.or(z.literal(""))).optional(),
+});
+
 export const nameInput = z.strictObject(namedCells);
 export const defaultScopeInput = z.strictObject({ id });
 export const loginInput = z.strictObject({ password: z.string() });
@@ -89,6 +94,7 @@ export const failure = z.object({
 /** A machine that runs this page. Its address is empty until the owner has set it. */
 export type Server = z.infer<typeof syncedTables.servers> & { id: string };
 export type LinkInput = z.infer<typeof linkInput>;
+export type LinkChange = z.infer<typeof linkChange>;
 export type Link = z.infer<typeof link>;
 export type Place = z.infer<typeof placeInput>;
 export type LinkPlace = z.infer<typeof linkPlaceInput>;
