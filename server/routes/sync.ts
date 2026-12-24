@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { NotInGroup } from "../errors.ts";
 import type { Servers } from "../servers.ts";
 import type { Joining } from "../sync/joining.ts";
-import { exchangeRequest, joinRequest, SENDER, welcomeRequest } from "../sync/messages.ts";
+import { joinRequest, SENDER, sharedContent, welcomeRequest } from "../sync/messages.ts";
 import type { Sync } from "../sync/sync.ts";
 import { uploadLimit } from "./files.ts";
 
@@ -21,7 +21,7 @@ export function syncRoutes(servers: Servers, joining: Joining, sync: Sync): Hono
 
   routes.get("/introduction", (c) => c.json(joining.introduce()));
   routes.post("/exchange", async (c) => {
-    const content = exchangeRequest.parse(await c.req.json());
+    const content = sharedContent.parse(await c.req.json());
     return c.json(sync.receive(c.req.header(SENDER) ?? "", content));
   });
   routes.post("/join", async (c) =>
@@ -30,5 +30,9 @@ export function syncRoutes(servers: Servers, joining: Joining, sync: Sync): Hono
   routes.post("/welcome", async (c) =>
     c.json(await joining.welcome(welcomeRequest.parse(await c.req.json()))),
   );
+  routes.post("/withdraw", (c) => {
+    joining.withdraw(c.req.header(SENDER) ?? "");
+    return c.json({});
+  });
   return routes;
 }

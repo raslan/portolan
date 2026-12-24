@@ -1,25 +1,16 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { MAX_NAME, type Server } from "../shared/library.ts";
 import { GroupProblem } from "./errors.ts";
 import { createNames } from "./named-lists.ts";
 import { orderAtEnd } from "./order.ts";
 import type { Change, LibraryStore } from "./storage/library-store.ts";
-
-/** A machine that runs this page. */
-export interface Server {
-  id: string;
-  name: string;
-  /** Empty until the owner has set it. */
-  address: string;
-  /** Lets other machines sync with this one. */
-  key: string;
-}
 
 /** The machines that run this page. Links can belong to one of them. */
 export type Servers = ReturnType<typeof createServers>;
 
 const newKey = () => randomBytes(24).toString("hex");
 
-/** `thisServer` is the id of this machine, which is always in the list. */
+/** `thisServer` is the id of this machine, which is always in the list and has a key. */
 export function createServers(library: LibraryStore, thisServer: string) {
   const names = createNames(library, "servers");
   const all = (): Server[] =>
@@ -34,9 +25,10 @@ export function createServers(library: LibraryStore, thisServer: string) {
     library.save([{ table: "servers", id, cells }]);
   };
 
-  if (!all().some((server) => server.id === thisServer)) {
-    const cells = { name: "My server", key: newKey(), order: orderAtEnd(library.rows("servers")) };
-    library.save([{ table: "servers", id: thisServer, cells }]);
+  const known = all().find((server) => server.id === thisServer);
+  if (!known?.key) {
+    const { name = "My server", address = "" } = known ?? {};
+    library.save([entry(library, { id: thisServer, name, address, key: newKey() })]);
   }
 
   return {
@@ -48,7 +40,7 @@ export function createServers(library: LibraryStore, thisServer: string) {
     others: () => all().filter((server) => server.id !== thisServer),
     hasKey: (key: string): boolean => {
       const [given, right] = [Buffer.from(key), Buffer.from(self().key)];
-      return given.length === right.length && timingSafeEqual(given, right);
+      return right.length > 0 && given.length === right.length && timingSafeEqual(given, right);
     },
     setAddress: (id: string, address: string): void => {
       change(id, { address: new URL(address).origin });
@@ -70,16 +62,23 @@ export function createServers(library: LibraryStore, thisServer: string) {
      * Leaves the group and keeps a copy of the links. The history starts over, because marking the
      * others as deleted could reach a machine that is still in the group and remove them there.
      */
-    leave: (): void => {
-      library.startOver((table, id) => table !== "servers" || id === thisServer);
+    leave: (me: Server): void => {
+      library.startOver("servers", [entry(library, me)]);
     },
     /** The change that puts a server in the list, under another name if its own is taken. */
-    entryFor: ({ id, name, address, key }: Server): Change & { table: "servers" } => {
-      const isFree = (candidate: string) => (names.find(candidate)?.id ?? id) === id;
-      let free = name;
-      for (let number = 2; !isFree(free); number++) free = `${name} ${number}`;
-      const order = orderAtEnd(library.rows("servers"));
-      return { table: "servers", id, cells: { name: free, address, key, order, deleted: false } };
+    entryFor: (server: Server) => {
+      const isFree = (name: string) => (names.find(name)?.id ?? server.id) === server.id;
+      let { name } = server;
+      for (let number = 2; !isFree(name); number++) {
+        const ending = ` ${number}`;
+        name = server.name.slice(0, MAX_NAME - ending.length) + ending;
+      }
+      return entry(library, { ...server, name });
     },
   };
+}
+
+function entry(library: LibraryStore, { id, ...cells }: Server) {
+  const order = orderAtEnd(library.rows("servers"));
+  return { table: "servers", id, cells: { ...cells, order, deleted: false } } satisfies Change;
 }

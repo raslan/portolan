@@ -61,5 +61,5 @@ export function testMachine(id = "test-machine") {
     return response;
   }
 
-  return { app, database, library, logIn, send, sync };
+  return { app, database, library, logIn, send, store, sync };
 }

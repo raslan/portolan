@@ -14,8 +14,12 @@ Every machine syncs with every other. There is no central one.
 
 **A removed machine starts a new history when it hears about it** (status 410). It must not mark the others as deleted in the old one. A machine that has not heard of the removal would merge that and throw out the whole group. For the same reason, it answers its former group with "not in the list" (401) and never with 410.
 
-**Two machines are joined by replacing, never by merging.** The newcomer takes the group's list in a single write, after the whole list has arrived, so a join that fails changes nothing. The owner agrees to lose a number of links. If the newcomer has more by then, it asks again.
+**Two machines are joined by replacing, never by merging.** The newcomer takes the group's list in a single write, after the whole list has arrived, so a join that fails changes nothing.
+
+**A yes to losing links names one server and a number of links.** Which server is the newcomer depends on who has links and who is in a group, and that can change between the question and the answer. The newcomer counts again right before it replaces its list. If it cannot go through with it, it withdraws from the group that has already added it.
 
 **Before a join, the other machine calls back.** An address such as `localhost` works in the browser of the owner but not from another machine, and syncing would fail in one direction only.
+
+**Rows from another machine are checked before they are merged.** One invalid value would spread to every machine and break the page on all of them, with no way to repair it from the page.
 
 **Uploaded icons are fetched from the other machine after an exchange**, and kept only if their content matches their name.

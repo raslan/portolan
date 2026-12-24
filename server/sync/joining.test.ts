@@ -1,11 +1,12 @@
 import { expect, test, vi } from "vitest";
-import { failure } from "../../shared/library.ts";
+import { failure, pageData } from "../../shared/library.ts";
 import { linkCalled } from "../testing.ts";
 import {
   add,
   group,
   linkNames,
   machines,
+  meanwhile,
   off,
   serverNames,
   settle,
@@ -18,13 +19,13 @@ test("a server with links is only replaced after a yes", async () => {
 
   const asked = await add("nas", "pi");
   expect(asked.status).toBe(409);
-  expect(failure.parse(await asked.json()).replaces).toEqual({ server: "pi", links: 2 });
+  expect(failure.parse(await asked.json()).replaces).toEqual({ id: "pi", server: "pi", links: 2 });
   expect(linkNames(pi)).toEqual(["Old one", "Old two"]);
   expect(serverNames(nas)).toEqual(["nas"]);
 
   pi.library.links.add(linkCalled("Added meanwhile"));
-  expect((await add("nas", "pi", { mayReplace: 2 })).status).toBe(409);
-  expect((await add("nas", "pi", { mayReplace: 3 })).status).toBe(204);
+  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 2 } })).status).toBe(409);
+  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 3 } })).status).toBe(204);
   expect(linkNames(pi)).toEqual(["Jellyfin"]);
   await settle();
   expect(linkNames(nas)).toEqual(["Jellyfin"]);
@@ -42,8 +43,12 @@ test("a server outside a group joins it, wherever it is added", async () => {
   await group();
   const mini = await start("mini", "Its own");
   const asked = await add("mini", "pi");
-  expect(failure.parse(await asked.json()).replaces).toEqual({ server: "mini", links: 1 });
-  expect((await add("mini", "pi", { mayReplace: 1 })).status).toBe(204);
+  expect(failure.parse(await asked.json()).replaces).toEqual({
+    id: "mini",
+    server: "mini",
+    links: 1,
+  });
+  expect((await add("mini", "pi", { mayReplace: { id: "mini", links: 1 } })).status).toBe(204);
   await settle();
   expect(linkNames(mini)).toEqual(["Jellyfin", "Immich"]);
   for (const machine of machines.values()) {
@@ -56,7 +61,7 @@ test("two groups are not merged", async () => {
   await start("a", "One");
   await start("b");
   await add("a", "b");
-  const response = await add("nas", "a", { mayReplace: 99 });
+  const response = await add("nas", "a", { mayReplace: { id: "a", links: 99 } });
   expect(failure.parse(await response.json()).message).toContain("already together");
   expect(linkNames(nas)).toEqual(["Jellyfin", "Immich"]);
 });
@@ -64,16 +69,63 @@ test("two groups are not merged", async () => {
 test("a join that fails changes nothing", async () => {
   const nas = await start("nas", "Jellyfin");
   const pi = await start("pi", "Old one");
-  const wrongAddress = await add("nas", "pi", { mayReplace: 9, thisAddress: "http://nowhere" });
+  const wrongAddress = await add("nas", "pi", {
+    mayReplace: { id: "pi", links: 9 },
+    thisAddress: "http://nowhere",
+  });
   expect(failure.parse(await wrongAddress.json()).message).toContain("can't reach nas");
-  const wrongKey = await add("nas", "pi", { mayReplace: 9, key: "guess" });
+  const wrongKey = await add("nas", "pi", { mayReplace: { id: "pi", links: 9 }, key: "guess" });
   expect(failure.parse(await wrongKey.json()).message).toBe("This API key is wrong.");
   off.add("pi");
-  expect((await add("nas", "pi", { mayReplace: 9 })).status).toBe(409);
+  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 9 } })).status).toBe(409);
 
   expect(linkNames(nas)).toEqual(["Jellyfin"]);
   expect(linkNames(pi)).toEqual(["Old one"]);
   expect([serverNames(nas), serverNames(pi)]).toEqual([["nas"], ["pi"]]);
+  expect(nas.library.servers.self().address).toBe("");
+  expect(pi.library.servers.self().address).toBe("");
+});
+
+test("links added while the group answers are not lost without a yes", async () => {
+  const pi = await start("pi");
+  const nas = await start("nas", "Jellyfin");
+  meanwhile.set("/sync/welcome", () => {
+    pi.library.links.add(linkCalled("Just now"));
+  });
+  const response = await add("pi", "nas");
+  expect(failure.parse(await response.json()).replaces).toEqual({
+    id: "pi",
+    server: "pi",
+    links: 1,
+  });
+  expect(linkNames(pi)).toEqual(["Just now"]);
+  expect([serverNames(nas), serverNames(pi)]).toEqual([["nas"], ["pi"]]);
+
+  meanwhile.clear();
+  expect((await add("pi", "nas", { mayReplace: { id: "pi", links: 1 } })).status).toBe(204);
+  await settle();
+  expect([linkNames(nas), linkNames(pi)]).toEqual([["Jellyfin"], ["Jellyfin"]]);
+  expect(serverNames(nas)).toEqual(["nas", "pi"]);
+});
+
+test("a yes for one server is not a yes for the other", async () => {
+  const [nas] = [await start("nas", "Jellyfin"), await start("pi", "Old one")];
+  await start("tower");
+  await add("nas", "tower");
+  const response = await add("pi", "nas", { mayReplace: { id: "nas", links: 9 } });
+  expect(failure.parse(await response.json()).replaces).toMatchObject({ id: "pi", links: 1 });
+  expect(linkNames(nas)).toEqual(["Jellyfin"]);
+});
+
+test("servers with the same, longest possible name can join", async () => {
+  const [nas, pi] = [await start("nas"), await start("pi")];
+  const long = "x".repeat(80);
+  for (const machine of [nas, pi]) {
+    machine.library.servers.rename(machine.library.servers.thisServer, long);
+  }
+  expect((await add("nas", "pi")).status).toBe(204);
+  expect(pageData.safeParse(await (await nas.send("GET", "/api/page")).json()).success).toBe(true);
+  expect(new Set(serverNames(nas)).size).toBe(2);
 });
 
 test("a join that cannot be saved keeps the old list", async () => {
@@ -83,7 +135,7 @@ test("a join that cannot be saved keeps the old list", async () => {
     "CREATE TRIGGER full BEFORE INSERT ON documents BEGIN SELECT RAISE(FAIL, 'disk full'); END",
   );
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  expect((await add("nas", "pi", { mayReplace: 1 })).status).toBe(409);
+  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 1 } })).status).toBe(409);
   expect(linkNames(pi)).toEqual(["Old one"]);
 });
 
@@ -105,7 +157,7 @@ test("a removed server is refused, keeps its links and cannot remove the others"
   expect(serverNames(tower)).toEqual(["nas", "tower"]);
   expect(linkNames(tower)).toEqual(["Jellyfin", "Immich", "Jellyfin 2"]);
 
-  expect((await add("nas", "pi", { mayReplace: 4 })).status).toBe(204);
+  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 4 } })).status).toBe(204);
   await settle();
   expect(serverNames(tower)).toEqual(["nas", "tower", "pi"]);
   expect(linkNames(pi)).toEqual(linkNames(nas));

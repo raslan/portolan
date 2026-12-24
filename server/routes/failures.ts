@@ -19,9 +19,7 @@ import {
   TooManyAttempts,
   WrongPassword,
 } from "../errors.ts";
-
-/** Tells another machine that it was removed. Used for nothing else. */
-export const REMOVED = 410;
+import { REMOVED } from "../sync/messages.ts";
 
 type Status = 400 | 401 | 404 | 409 | typeof REMOVED | 413 | 429;
 

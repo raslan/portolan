@@ -9,7 +9,9 @@ export const webAddress = z
   .transform((text) => (text.includes("://") ? text : `http://${text}`))
   .pipe(z.url({ protocol: /^https?$/, error: "Enter a web address, such as 192.168.1.10:8096" }));
 
-const optionalName = z.string().trim().max(80, "Use 80 characters or fewer");
+/** The most characters a name can have. */
+export const MAX_NAME = 80;
+const optionalName = z.string().trim().max(MAX_NAME, `Use ${MAX_NAME} characters or fewer`);
 const shortName = optionalName.min(1, "Enter a name");
 const id = z.string();
 
@@ -81,9 +83,11 @@ export const failure = z.object({
   message: z.string(),
   fields: z.record(z.string(), z.string()).optional(),
   /** The links that would be lost. The request can be repeated with permission to lose them. */
-  replaces: z.object({ server: z.string(), links: z.number() }).optional(),
+  replaces: z.object({ id, server: z.string(), links: z.number() }).optional(),
 });
 
+/** A machine that runs this page. Its address is empty until the owner has set it. */
+export type Server = z.infer<typeof syncedTables.servers> & { id: string };
 export type LinkInput = z.infer<typeof linkInput>;
 export type Link = z.infer<typeof link>;
 export type Place = z.infer<typeof placeInput>;

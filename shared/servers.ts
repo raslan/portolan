@@ -7,8 +7,8 @@ export const addServerInput = z.strictObject({
   key: z.string().trim().min(1, "Paste the API key from that server's settings"),
   /** Where the others reach the server that is asked. */
   thisAddress: webAddress,
-  /** How many links the owner agreed to lose on the server that joins. */
-  mayReplace: z.int().min(0),
+  /** What the owner agreed to lose: up to this many links on this server, and none elsewhere. */
+  mayReplace: z.strictObject({ id: z.string(), links: z.int().min(0) }).optional(),
 });
 
 export const serverAddressInput = z.strictObject({ address: webAddress });

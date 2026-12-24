@@ -1,13 +1,13 @@
-import type { z } from "zod";
-import { failure } from "../../shared/library.ts";
+import { z } from "zod";
+import { failure, type Server } from "../../shared/library.ts";
 import { ServerRefuses, ServerUnreachable } from "../errors.ts";
-import type { Server } from "../servers.ts";
-import { type LibraryContent, libraryContent } from "../storage/mergeable-content.ts";
+import type { LibraryContent } from "../storage/mergeable-content.ts";
 import {
   type Introduction,
   introduction,
   type JoinRequest,
   SENDER,
+  sharedContent,
   type WelcomeRequest,
 } from "./messages.ts";
 
@@ -16,8 +16,7 @@ const PATIENCE = 10_000;
 interface Answer {
   ok: boolean;
   status: number;
-  isJson: boolean;
-  body: ArrayBuffer;
+  body: Uint8Array<ArrayBuffer>;
 }
 
 /** Another machine, as seen from this one. `sender` is the id of this machine. */
@@ -27,10 +26,8 @@ export function otherServer({ address, key }: Pick<Server, "address" | "key">, s
     try {
       const signal = AbortSignal.timeout(PATIENCE);
       const response = await fetch(new URL(path, address), { ...init, signal });
-      const type = response.headers.get("Content-Type") ?? "";
       const { ok, status } = response;
-      const isJson = type.startsWith("application/json");
-      return { ok, status, isJson, body: await response.arrayBuffer() };
+      return { ok, status, body: new Uint8Array(await response.arrayBuffer()) };
     } catch (cause) {
       throw new ServerUnreachable(`Nothing answers at ${address}.`, { cause });
     }
@@ -42,7 +39,7 @@ export function otherServer({ address, key }: Pick<Server, "address" | "key">, s
     schema: Schema,
     message?: unknown,
   ): Promise<z.infer<Schema>> {
-    const { ok, status, isJson, body } = await call(path, {
+    const { ok, status, body } = await call(path, {
       method: message === undefined ? "GET" : "POST",
       headers: {
         "Content-Type": "application/json",
@@ -51,7 +48,7 @@ export function otherServer({ address, key }: Pick<Server, "address" | "key">, s
       },
       ...(message !== undefined && { body: JSON.stringify(message) }),
     });
-    const content: unknown = isJson ? JSON.parse(new TextDecoder().decode(body)) : undefined;
+    const content = parseJson(new TextDecoder().decode(body));
     if (ok) {
       const answer = schema.safeParse(content);
       if (answer.success) return answer.data;
@@ -59,22 +56,35 @@ export function otherServer({ address, key }: Pick<Server, "address" | "key">, s
       const refusal = failure.safeParse(content);
       if (refusal.success) throw new ServerRefuses(refusal.data, status);
     }
-    throw new ServerUnreachable(`What answers at ${address} is not a start page.`);
+    throw new ServerUnreachable(
+      `What answers at ${address} is not a start page, or not the same version.`,
+    );
   }
 
   return {
     introduce: (): Promise<Introduction> => ask("/sync/introduction", introduction),
     /** Sends everything this machine has and returns everything the other has then. */
     exchange: (content: LibraryContent): Promise<LibraryContent> =>
-      ask("/sync/exchange", libraryContent, content),
+      ask("/sync/exchange", sharedContent, content),
     join: (request: JoinRequest): Promise<LibraryContent> =>
-      ask("/sync/join", libraryContent, request),
+      ask("/sync/join", sharedContent, request),
     welcome: (request: WelcomeRequest): Promise<LibraryContent> =>
-      ask("/sync/welcome", libraryContent, request),
+      ask("/sync/welcome", sharedContent, request),
+    /** Takes back a request to be welcomed. */
+    withdraw: () => ask("/sync/withdraw", z.object({}), {}),
     /** An uploaded icon, or undefined if the other machine does not have it either. */
     icon: async (icon: string): Promise<Uint8Array<ArrayBuffer> | undefined> => {
       const { ok, body } = await call(`/icons/${icon}`);
-      return ok ? new Uint8Array(body) : undefined;
+      return ok ? body : undefined;
     },
   };
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
+  }
 }

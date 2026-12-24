@@ -1,6 +1,6 @@
 # Decisions
 
-The agreed behaviour is in `docs/superpowers/specs/2026-12-24-start-page-design.md`. It is deleted once everything in it is built and covered by area docs.
+What was agreed with the owner, and the answer to each rule's question. How each part works is in `docs/areas/`.
 
 ## thin-edges
 
@@ -88,7 +88,9 @@ TypeScript stays on 6.0 until typescript-eslint supports 7.
 
 ## only-whats-needed
 
-Left out on purpose: everything under "Non-goals" in the design, a dim slider for backgrounds, live updates in open tabs, merging categories of the same name, and a published Docker image.
+The page shows links and nothing else. The owner ruled out widgets, calendar, news, RSS, integrations and YAML config.
+
+Also left out on purpose: status checks, light themes, several user accounts, hiding single links from visitors, a dim slider for backgrounds, live updates in open tabs, merging categories of the same name, and a published Docker image.
 
 ## check-at-edges
 
@@ -98,7 +100,21 @@ Expected failures: wrong password, wrong or removed API key, another machine unr
 
 ## test-what-hurts
 
-The agreed list is "What gets tested" in the design. Unit and server tests use Vitest. Tests that need a browser or several machines use Playwright, added with the first slice that needs it.
+The list agreed with the owner:
+
+1. Without a login, no request can change anything. API keys never reach a browser, except a server's own key in the settings of someone who is logged in.
+2. Sync without a valid key is refused, and so is a removed server.
+3. Machines that were disconnected end up with the same list, and no link is lost.
+4. The latest edit to a field wins, and edits to different fields of one link both survive.
+5. A deleted link does not come back.
+6. A join replaces links only after a yes, and a failed join leaves the old list intact.
+7. Theme, font and background do not sync.
+8. A link without an address for the scope opens its main address.
+9. Dragging keeps every link and gives the same order on every machine.
+10. A script inside an uploaded SVG does not run, and a background that is not an image is refused.
+11. The page loads fully with the internet blocked.
+
+Server tests use Vitest, also for several machines in memory. Playwright covers what needs a browser or real server processes.
 
 ## design-system
 
@@ -144,4 +160,4 @@ Every gate from the list is on. All run on commit and in CI.
 
 ## Not built yet
 
-Nothing. Everything in the design is built.
+Nothing. Everything that was agreed is built.

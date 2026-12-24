@@ -23,7 +23,6 @@ export function AddServer({ ownAddress }: { ownAddress: string }) {
       address: text("address"),
       key: text("key"),
       thisAddress: text("thisAddress"),
-      mayReplace: 0,
     };
     add.mutate(server, {
       onSuccess: () => {
@@ -62,7 +61,8 @@ export function AddServer({ ownAddress }: { ownAddress: string }) {
         <ReplaceQuestion
           replaces={replaces}
           onAnswer={(yes) => {
-            if (yes) add.mutate({ ...add.variables, mayReplace: replaces.links });
+            const { id, links } = replaces;
+            if (yes) add.mutate({ ...add.variables, mayReplace: { id, links } });
             else add.reset();
           }}
         />

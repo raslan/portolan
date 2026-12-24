@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { expect, test, vi } from "vitest";
 import { serverSettings } from "../../shared/servers.ts";
 import { linkCalled } from "../testing.ts";
@@ -103,12 +104,49 @@ test("an uploaded icon follows its link to the other machines", async () => {
   expect(await served.text()).toBe(svg);
 });
 
-test("theme and font stay on their own machine", async () => {
+test("theme, font and background stay on their own machine", async () => {
   const { nas, pi } = await group();
+  const before = await (await pi.send("GET", "/")).text();
+  const picture = sharp({ create: { width: 9, height: 9, channels: 3, background: "teal" } });
   await nas.send("PUT", "/api/appearance", { theme: "nord", font: "inter" });
+  await nas.send(
+    "POST",
+    "/api/appearance/background",
+    new Uint8Array(await picture.png().toBuffer()),
+  );
   await settle();
-  expect(await (await nas.send("GET", "/")).text()).toContain('data-theme="nord"');
-  expect(await (await pi.send("GET", "/")).text()).toContain('data-theme="nightfall"');
+  const onNas = await (await nas.send("GET", "/")).text();
+  for (const part of ['data-theme="nord"', 'data-font="inter"', "url(/backgrounds/"]) {
+    expect(onNas).toContain(part);
+  }
+  expect(await (await pi.send("GET", "/")).text()).toBe(before);
+});
+
+test("an exchange that waits while its server is removed does no harm there", async () => {
+  const { nas, pi } = await group();
+  const waiting = [nas.sync.syncNow(), nas.sync.syncNow()];
+  nas.library.servers.remove("pi");
+  await Promise.all(waiting);
+  expect(pi.library.servers.self().name).toBe("pi");
+  await settle();
+  expect(serverNames(pi)).toEqual(["pi"]);
+  expect(linkNames(pi)).toEqual(["Jellyfin", "Immich"]);
+});
+
+test("content with a damaged row is refused before it can spread", async () => {
+  const { nas } = await group();
+  const id = idOf(nas, "Jellyfin");
+  const damaged = JSON.stringify(nas.store.content()).replaceAll("http://main:8096", "not a link:");
+  const response = await nas.app.request("/sync/exchange", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${nas.library.servers.self().key}`,
+      "X-Start-Page-Server": "pi",
+    },
+    body: damaged,
+  });
+  expect(response.status).toBe(400);
+  expect(nas.library.links.list().find((link) => link.id === id)?.url).toBe("http://main:8096");
 });
 
 test("keys stay out of the browser, except this server's own in the owner's settings", async () => {

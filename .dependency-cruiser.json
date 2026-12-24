@@ -44,6 +44,13 @@
       "to": { "path": "^server/storage/|node_modules/(tinybase|sharp)/|^(node:)?sqlite$" }
     },
     {
+      "name": "rules-do-not-know-routes",
+      "comment": "Only the app and its start use the routes. Everything else must not know them.",
+      "severity": "error",
+      "from": { "path": "^server/", "pathNot": "^server/(routes/|app\\.ts$|main\\.ts$)" },
+      "to": { "path": "^server/routes/" }
+    },
+    {
       "name": "one-home-for-storage",
       "comment": "Only server/storage/ opens the database.",
       "severity": "error",

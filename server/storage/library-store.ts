@@ -28,8 +28,8 @@ export interface LibraryStore {
   merge(content: LibraryContent): void;
   /** Gives up everything for this content plus some changes. */
   replace(content: LibraryContent, changes: Change[]): void;
-  /** Starts a history of its own with the rows to keep. Old changes no longer count. */
-  startOver(keep: (table: TableName, id: string) => boolean): void;
+  /** Starts a history of its own without one table, plus some changes. Old changes don't count. */
+  startOver(without: TableName, changes: Change[]): void;
   /** Runs the listener after something changed here, whether by hand or by merging. */
   onChange(listener: () => void): void;
 }
@@ -80,14 +80,12 @@ export function openLibrary(database: Database, machineId: string): LibraryStore
       if (String(store.getMergeableContentHashes()) !== before) persist();
     },
     replace: replaceWith,
-    startOver(keep) {
+    startOver(without, changes) {
       const tables = Object.keys(syncedTables) as TableName[];
-      const kept = tables.flatMap((table) =>
-        rows(table)
-          .filter((row) => keep(table, row.id))
-          .map(({ id, ...cells }) => ({ table, id, cells })),
-      );
-      replaceWith(undefined, kept);
+      const kept = tables
+        .filter((table) => table !== without)
+        .flatMap((table) => rows(table).map(({ id, ...cells }) => ({ table, id, cells })));
+      replaceWith(undefined, [...kept, ...changes]);
     },
     onChange(listener) {
       listeners.push(listener);

@@ -6,13 +6,17 @@ type Machine = ReturnType<typeof testMachine>;
 /** Machines by host name. Requests between them stay in memory; one that is off does not answer. */
 export const machines = new Map<string, Machine>();
 export const off = new Set<string>();
+/** What happens while the answer to a request is on its way, by the path of the request. */
+export const meanwhile = new Map<string, () => void>();
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.stubGlobal("fetch", async (url: URL, init?: RequestInit) => {
     const machine = machines.get(url.hostname);
     if (!machine || off.has(url.hostname)) throw new TypeError("fetch failed");
-    return machine.app.request(url.href, init);
+    const response = await machine.app.request(url.href, init);
+    meanwhile.get(url.pathname)?.();
+    return response;
   });
 });
 afterEach(() => {
@@ -20,6 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   machines.clear();
   off.clear();
+  meanwhile.clear();
 });
 
 export async function start(name: string, ...links: string[]): Promise<Machine> {
@@ -38,7 +43,6 @@ export async function add(to: string, name: string, more: object = {}): Promise<
     address: `http://${name}`,
     key: other.library.servers.self().key,
     thisAddress: `http://${to}`,
-    mayReplace: 0,
     ...more,
   });
 }

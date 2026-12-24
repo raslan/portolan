@@ -1,6 +1,6 @@
 # Homelab start page
 
-A self-hosted page of links that runs on several machines and keeps itself in sync. The agreed behaviour is in `docs/superpowers/specs/2026-12-24-start-page-design.md`.
+A self-hosted page of links that runs on several machines and keeps itself in sync. What was agreed with the owner is in `fundamentals/decisions.md`.
 
 After cloning, run `pnpm install` and `git config core.hooksPath .githooks`, or the commit gates do not run. The secrets gate needs Docker.
 

@@ -1,11 +1,10 @@
 import type { Exchange } from "../../shared/servers.ts";
 import { NotInGroup, Refusal, RemovedFromGroup, ServerRefuses } from "../errors.ts";
 import type { Library } from "../library.ts";
-import { REMOVED } from "../routes/failures.ts";
-import type { Server } from "../servers.ts";
 import type { LibraryStore } from "../storage/library-store.ts";
 import type { LibraryContent } from "../storage/mergeable-content.ts";
 import type { Uploads } from "../uploads.ts";
+import { REMOVED } from "./messages.ts";
 import { otherServer } from "./other-server.ts";
 
 const EVERY = 30_000;
@@ -17,44 +16,52 @@ export type Sync = ReturnType<typeof createSync>;
 export function createSync(store: LibraryStore, { links, servers }: Library, uploads: Uploads) {
   const exchanges = new Map<string, Exchange>();
   const queues = new Map<string, Promise<void>>();
-  const isInGroup = (id: string) => servers.others().some((server) => server.id === id);
+  const findOther = (id: string) => servers.others().find((server) => server.id === id);
 
-  async function exchangeWith(server: Server): Promise<void> {
+  function merge(content: LibraryContent): void {
+    const me = servers.self();
+    store.merge(content);
+    if (servers.wasRemoved(me.id)) servers.leave(me);
+  }
+
+  /** Looks the server up each time: it can be removed or changed while an exchange waits. */
+  async function exchangeWith(id: string): Promise<void> {
+    const server = findOther(id);
+    if (!server) return;
     const other = otherServer(server, servers.thisServer);
     const theirs = await other.exchange(store.content());
-    // This machine may have left the group while it waited for the answer.
-    if (!isInGroup(server.id)) return;
-    store.merge(theirs);
+    if (!findOther(id)) return;
+    merge(theirs);
     for (const { icon } of links.list()) {
       const content = uploads.isMissing(icon) && (await other.icon(icon));
       if (content) uploads.addCopy(icon, content);
     }
-    exchanges.set(server.id, { workedAt: Date.now(), problem: null });
+    exchanges.set(id, { workedAt: Date.now(), problem: null });
   }
 
-  function noteProblem(server: Server, error: unknown): void {
+  function noteProblem(id: string, error: unknown): void {
     if (error instanceof ServerRefuses && error.status === REMOVED) {
-      servers.leave();
+      servers.leave(servers.self());
       return;
     }
     const expected = error instanceof Refusal;
     if (!expected) console.error(error);
     const problem = expected ? error.message : "Something broke. The log has the details.";
-    exchanges.set(server.id, { workedAt: exchanges.get(server.id)?.workedAt ?? null, problem });
+    exchanges.set(id, { workedAt: exchanges.get(id)?.workedAt ?? null, problem });
   }
 
   return {
     /** Exchanges with all others at once, and with each of them one exchange after another. */
     async syncNow(): Promise<void> {
       await Promise.all(
-        servers.others().map((server) => {
-          const earlier = queues.get(server.id) ?? Promise.resolve();
+        servers.others().map(({ id }) => {
+          const earlier = queues.get(id) ?? Promise.resolve();
           const next = earlier
-            .then(() => exchangeWith(server))
+            .then(() => exchangeWith(id))
             .catch((error: unknown) => {
-              noteProblem(server, error);
+              noteProblem(id, error);
             });
-          queues.set(server.id, next);
+          queues.set(id, next);
           return next;
         }),
       );
@@ -65,8 +72,8 @@ export function createSync(store: LibraryStore, { links, servers }: Library, upl
       if (servers.wasRemoved(sender)) {
         throw new RemovedFromGroup("This server was removed from the group.");
       }
-      if (!isInGroup(sender)) throw new NotInGroup("This server is not in the list there.");
-      store.merge(content);
+      if (!findOther(sender)) throw new NotInGroup("This server is not in the list there.");
+      merge(content);
       exchanges.set(sender, { workedAt: Date.now(), problem: null });
       return store.content();
     },

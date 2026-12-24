@@ -1,11 +1,31 @@
 import { z } from "zod";
-import { libraryContent } from "../storage/mergeable-content.ts";
+import { syncedTables } from "../../shared/library.ts";
+import { type LibraryContent, libraryContent } from "../storage/mergeable-content.ts";
 
 /** The header with the id of the machine that sends a request. Its key goes in Authorization. */
 export const SENDER = "X-Start-Page-Server";
 
+/** The status that tells another machine that it was removed. Used for nothing else. */
+export const REMOVED = 410;
+
 const filled = z.string().min(1);
-const server = z.strictObject({ id: filled, name: filled, address: filled, key: filled });
+const server = syncedTables.servers.extend({ id: filled, address: filled, key: filled }).strict();
+
+/**
+ * Everything a machine has. One bad value would spread to all machines and break the page on each,
+ * so every row that is not deleted has to be complete and valid.
+ */
+export const sharedContent = libraryContent.refine(hasValidRows, "Some of the content is damaged.");
+
+function hasValidRows([[tables]]: LibraryContent): boolean {
+  return Object.entries(syncedTables).every(([name, schema]) =>
+    Object.values(tables[name]?.[0] ?? {}).every(([cells]) => {
+      if (cells["deleted"]?.[0] === true) return true;
+      const values = Object.entries(cells).map(([cell, [value]]) => [cell, value]);
+      return schema.safeParse(Object.fromEntries(values)).success;
+    }),
+  );
+}
 
 /** What a machine tells about itself to someone who has its key. */
 export const introduction = z.object({
@@ -16,12 +36,9 @@ export const introduction = z.object({
   servers: z.number(),
 });
 
-/** Everything the sender has. The answer is everything the asked machine has then. */
-export const exchangeRequest = libraryContent;
-
 /** Asks a machine to give up its own list for this one. */
 export const joinRequest = z.strictObject({
-  content: libraryContent,
+  content: sharedContent,
   /** The machine that asks. */
   from: server,
   /** How the asked machine is entered in the list. */
