@@ -8,6 +8,8 @@ export const SESSION_DAYS = 90;
 export interface Login {
   /** Signs session cookies. It changes with the password, which ends every session. */
   readonly signingKey: string;
+  /** Name of this copy's session cookie. Copies on one host differ by secret, so they do not overwrite each other's. */
+  readonly cookieName: string;
   /** Throws unless the password is right and there were few recent failures. */
   check(password: string): void;
 }
@@ -19,6 +21,7 @@ export function createLogin(password: string, secret: string): Login {
 
   return {
     signingKey: createHmac("sha256", secret).update(password).digest("hex"),
+    cookieName: `session-${digest(secret).toString("hex").slice(0, 12)}`,
     check(attempt) {
       failures = failures.filter((time) => time > Date.now() - MINUTE);
       if (failures.length >= FAILURES_PER_MINUTE) {

@@ -42,7 +42,7 @@ export function createApp(parts: AppParts): Hono {
 
   // Order matters: every /api route added below this line needs a login.
   app.use("/api/*", requireLogin(login));
-  app.route("/api/logout", logoutRoute());
+  app.route("/api/logout", logoutRoute(login));
   app.route("/api/links", linkRoutes(library.links));
   app.route("/api/default-scope", defaultScopeRoute(library.defaultScope));
   app.route("/api/servers", serverRoutes(library.servers, joining, sync));

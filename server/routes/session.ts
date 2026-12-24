@@ -5,10 +5,8 @@ import { loginInput } from "../../shared/library.ts";
 import { NotLoggedIn } from "../errors.ts";
 import { isSessionCurrent, type Login, newSession, SESSION_DAYS } from "../login.ts";
 
-const COOKIE = "session";
-
 export async function isLoggedIn(c: Context, login: Login): Promise<boolean> {
-  const session = await getSignedCookie(c, login.signingKey, COOKIE);
+  const session = await getSignedCookie(c, login.signingKey, login.cookieName);
   return typeof session === "string" && isSessionCurrent(session);
 }
 
@@ -25,7 +23,7 @@ export function loginRoute(login: Login): Hono {
   route.post("/", async (c) => {
     login.check(loginInput.parse(await c.req.json()).password);
     const https = c.req.header("x-forwarded-proto") === "https" || c.req.url.startsWith("https:");
-    await setSignedCookie(c, COOKIE, newSession(), login.signingKey, {
+    await setSignedCookie(c, login.cookieName, newSession(), login.signingKey, {
       path: "/",
       httpOnly: true,
       sameSite: "Lax",
@@ -37,10 +35,10 @@ export function loginRoute(login: Login): Hono {
   return route;
 }
 
-export function logoutRoute(): Hono {
+export function logoutRoute(login: Login): Hono {
   const route = new Hono();
   route.post("/", (c) => {
-    deleteCookie(c, COOKIE, { path: "/" });
+    deleteCookie(c, login.cookieName, { path: "/" });
     return c.body(null, 204);
   });
   return route;
