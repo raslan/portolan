@@ -10,21 +10,21 @@ interface ShelfProps {
   groups: LinkGroup[];
   layout: Layout;
   scope: string | null;
-  /** Marks the first link as the one Enter opens. */
-  markFirst: boolean;
+  /** The link that Enter opens, if any. */
+  marked: Link | undefined;
 }
 
 /** The links, ready to follow. */
-export function Shelf({ groups, layout, scope, markFirst }: ShelfProps) {
-  return groups.map((group, groupIndex) => (
+export function Shelf({ groups, layout, scope, marked }: ShelfProps) {
+  return groups.map((group) => (
     <ShelfGroup key={group.id} name={group.name} layout={layout}>
-      {group.links.map((link, index) => (
+      {group.links.map((link) => (
         <li key={link.id}>
           <LinkTile
             link={link}
             address={addressIn(scope, link)}
             layout={layout}
-            marked={markFirst && groupIndex === 0 && index === 0}
+            marked={link === marked}
           />
         </li>
       ))}
@@ -32,7 +32,7 @@ export function Shelf({ groups, layout, scope, markFirst }: ShelfProps) {
   ));
 }
 
-interface EditableShelfProps extends Omit<ShelfProps, "markFirst"> {
+interface EditableShelfProps extends Omit<ShelfProps, "marked"> {
   view: View;
   /** Off while searching: a place among some of the links says nothing about the others. */
   canMove: boolean;
@@ -48,8 +48,9 @@ export function EditableShelf(props: EditableShelfProps) {
   const links = new Map(groups.flatMap((group) => group.links.map((link) => [link.id, link])));
   const drop = ({ id, index, group: target }: Drop, done: () => void) => {
     const group = groups.find((candidate) => dragGroup(candidate) === target);
-    if (!group) return;
-    move.mutate({ id, place: linkPlaceAt(group, view, id, index) }, { onSettled: done });
+    // The group can disappear during a drag, when the page refreshes.
+    if (!group) done();
+    else move.mutate({ id, place: linkPlaceAt(group, view, id, index) }, { onSettled: done });
   };
 
   const tile = (link: Link) => (handle: React.RefCallback<Element>) => (

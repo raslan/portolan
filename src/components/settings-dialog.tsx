@@ -37,6 +37,7 @@ export function SettingsDialog({ page, onClose }: SettingsDialogProps) {
         <LinkSettings page={page} />
         <ServerSettings servers={page.servers} thisServer={page.thisServer} />
         <DialogFooter>
+          <p className="mr-auto text-sm text-muted-foreground">Icons by selfh.st, CC BY 4.0</p>
           <Problem of={[logOut]} />
           <Button
             variant="outline"

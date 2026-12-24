@@ -6,16 +6,17 @@ import {
 } from "@tanstack/react-query";
 import type { LinkInput, LinkPlace, NamedList, PageData, Place } from "@shared/library.ts";
 import * as api from "@/api/client";
+import type { RequestFailed } from "@/api/request";
 
 const PAGE = ["page"];
 
 /** Everything the server knows that the page shows. Refreshes when the tab regains focus. */
 export function usePage() {
-  return useQuery<PageData, api.RequestFailed>({ queryKey: PAGE, queryFn: api.fetchPage });
+  return useQuery<PageData, RequestFailed>({ queryKey: PAGE, queryFn: api.fetchPage });
 }
 
 /** A change on the server. The page refreshes once it is done. */
-export type Change<Input> = UseMutationResult<void, api.RequestFailed, Input>;
+export type Change<Input> = UseMutationResult<void, RequestFailed, Input>;
 
 function useChange<Input>(change: (input: Input) => Promise<void>): Change<Input> {
   const queryClient = useQueryClient();

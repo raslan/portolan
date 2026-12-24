@@ -1,13 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
-import { addLink, expect, type Machine, openForEditing, test } from "./machine.ts";
+import { addLink, choose, expect, type Machine, openForEditing, test } from "./machine.ts";
 
 /** Four links in two categories. The first two belong to this server. */
 async function openWithGroups(page: Page, machine: Machine): Promise<void> {
+  await machine.addLinks(
+    { name: "Jellyfin", category: "Media", onThisServer: true },
+    { name: "Immich", category: "Media", onThisServer: true },
+    { name: "Sonarr", category: "Media" },
+    { name: "Grafana", category: "System" },
+  );
   await openForEditing(page, machine);
-  await addLink(page, "Jellyfin", "nas:1", { server: "My server", text: { Category: "Media" } });
-  await addLink(page, "Immich", "nas:2", { server: "My server", text: { Category: "Media" } });
-  await addLink(page, "Sonarr", "tower:3", { text: { Category: "Media" } });
-  await addLink(page, "Grafana", "tower:4", { text: { Category: "System" } });
 }
 
 const show = (page: Page, view: string) => page.getByRole("radio", { name: view }).click();
@@ -24,7 +26,10 @@ async function drag(page: Page, from: Locator, to: Locator): Promise<void> {
 }
 
 /** The links under each heading, as shown to someone who is not editing. */
-async function expectGroups(page: Page, groups: Record<string, string[]>): Promise<void> {
+async function expectGroups(
+  page: Page,
+  groups: Record<string, (string | RegExp)[]>,
+): Promise<void> {
   for (const [name, links] of Object.entries(groups)) {
     const group = page.locator("section", { has: page.getByRole("heading", { name }) });
     await expect(group.locator("li a > span:last-child")).toHaveText(links);
@@ -47,6 +52,20 @@ test("links are shown together, by server and by category", async ({ page, newMa
   await expect(page.getByRole("link")).toHaveText([/Jellyfin/]);
 });
 
+test("a link gets its server and category in the form", async ({ page, newMachine }) => {
+  await openForEditing(page, await newMachine());
+  await addLink(page, "Jellyfin", "nas:1", { server: "My server", text: { Category: "Media" } });
+  await tile(page, "Jellyfin").click();
+  await expect(page.getByRole("combobox", { name: "Server" })).toHaveText("My server");
+  await choose(page, "Server", "No server");
+  await page.getByRole("button", { name: "Media" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await show(page, "Server");
+  await expect(page.getByRole("heading", { name: "No server" })).toBeVisible();
+  await show(page, "Category");
+  await expect(page.getByRole("heading", { name: "No category" })).toBeVisible();
+});
+
 test("view and layout stay after a reload, without using browser storage", async ({
   page,
   newMachine,
@@ -57,7 +76,7 @@ test("view and layout stay after a reload, without using browser storage", async
   await show(page, "List");
   await page.reload();
   await expect(page.getByRole("heading", { name: "Media" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Jellyfin" })).toContainText("nas:1");
+  await expect(page.getByRole("link", { name: "Jellyfin" })).toContainText("jellyfin");
   expect(await page.evaluate("localStorage.length + sessionStorage.length")).toBe(0);
 });
 
@@ -87,10 +106,16 @@ test("dragging a link into another category moves it there", async ({ page, newM
   await show(page, "Category");
   await drag(page, tile(page, "Immich"), tile(page, "Grafana"));
   await page.getByRole("button", { name: "Done" }).click();
-  await expectGroups(page, { Media: ["Jellyfin", "Sonarr"] });
+  await expectGroups(page, {
+    Media: ["Jellyfin", "Sonarr"],
+    System: [/Immich|Grafana/, /Immich|Grafana/],
+  });
   await page.reload();
   await expect(page.getByRole("link")).toHaveCount(4);
-  await expectGroups(page, { Media: ["Jellyfin", "Sonarr"] });
+  await expectGroups(page, {
+    Media: ["Jellyfin", "Sonarr"],
+    System: [/Immich|Grafana/, /Immich|Grafana/],
+  });
   await show(page, "Server");
   await expectGroups(page, { "My server": ["Jellyfin", "Immich"] });
 });

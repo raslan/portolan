@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { iconName } from "./icons.ts";
 
 /** A web address. Without http:// or https://, http:// is added. */
 const webAddress = z
@@ -12,7 +13,8 @@ const optionalName = z.string().trim().max(80, "Use 80 characters or fewer");
 const shortName = optionalName.min(1, "Enter a name");
 const id = z.string();
 
-const linkBasics = { name: shortName, url: webAddress };
+/** `icon` is empty for a link that shows its first letter instead. */
+const linkBasics = { name: shortName, url: webAddress, icon: iconName.or(z.literal("")) };
 const namedCells = { name: shortName };
 
 /** The tables that travel between machines. Every cell is text. */
@@ -96,14 +98,4 @@ export type NamedList = (typeof NAMED_LISTS)[number];
 /** Where a link leads in a scope: that scope's address, or else the main one. */
 export function addressIn(scopeId: string | null, link: Link): string {
   return (scopeId !== null && link.addresses[scopeId]) || link.url;
-}
-
-/** The list with one item moved to its new place. It stays put if both neighbours are gone. */
-export function moveTo<Item extends { id: string }>(items: Item[], id: string, place: Place) {
-  const from = items.findIndex((item) => item.id === id);
-  const others = items.filter((item) => item.id !== id);
-  const after = others.findIndex((item) => item.id === place.after);
-  const before = others.findIndex((item) => item.id === place.before);
-  const to = after >= 0 ? after + 1 : before >= 0 ? before : from;
-  return others.toSpliced(to, 0, ...items.slice(from, from + 1));
 }

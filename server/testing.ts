@@ -1,15 +1,19 @@
 import type { LinkInput } from "../shared/library.ts";
 import { createApp } from "./app.ts";
+import { createIconLibrary } from "./icon-library.ts";
 import { createLibrary } from "./library.ts";
 import { createLogin } from "./login.ts";
 import { openDatabase } from "./storage/database.ts";
+import { openImages } from "./storage/image-store.ts";
 import { openLibrary } from "./storage/library-store.ts";
+import { createUploads } from "./uploads.ts";
 
 export const PASSWORD = "correct horse";
 
 /** What the owner fills in for a link with this name. */
 export function linkCalled(name: string, more: Partial<LinkInput> = {}): LinkInput {
-  return { name, url: "http://main:8096", addresses: {}, server: null, category: "", ...more };
+  const url = "http://main:8096";
+  return { name, url, icon: "", addresses: {}, server: null, category: "", ...more };
 }
 
 /** An empty library that is kept in memory. */
@@ -20,14 +24,20 @@ export function testLibrary() {
 /** A whole server in memory. */
 export function testMachine(secret = "test-secret") {
   const library = testLibrary();
-  const app = createApp({ library, login: createLogin(PASSWORD, secret) });
+  const app = createApp({
+    library,
+    login: createLogin(PASSWORD, secret),
+    icons: createIconLibrary([]),
+    uploads: createUploads(openImages(openDatabase(":memory:"))),
+  });
 
   let cookie = "";
   async function send(method: string, path: string, body?: unknown): Promise<Response> {
+    const isFile = body instanceof Uint8Array;
     return app.request(path, {
       method,
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      ...(body !== undefined && { body: JSON.stringify(body) }),
+      headers: { "Content-Type": isFile ? "image/png" : "application/json", Cookie: cookie },
+      ...(body !== undefined && { body: isFile ? new Blob([body]) : JSON.stringify(body) }),
     });
   }
 

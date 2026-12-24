@@ -17,7 +17,7 @@ export function createNamedLists(library: LibraryStore): NamedLists {
   };
 }
 
-/** What works the same for everything with a name and a place in a list. */
+/** What works the same for everything that has a unique name. */
 export function createNames(library: LibraryStore, table: keyof typeof ONE) {
   const rows = () => library.rows(table);
 
@@ -55,10 +55,6 @@ export function createNames(library: LibraryStore, table: keyof typeof ONE) {
       requireFreeName(name, id);
       library.save([{ table, id, cells: { name } }]);
     },
-    move(id: string, place: Place): void {
-      requireItem(id);
-      library.save(moveChanges(library, table, id, place));
-    },
   };
 }
 
@@ -77,6 +73,10 @@ function createNamedItems(library: LibraryStore, table: NamedList) {
     add,
     /** The id of the item with this name, which is added if there is none. */
     findOrAdd: (name: string): string => names.find(name)?.id ?? add(name),
+    move(id: string, place: Place): void {
+      names.require(id);
+      library.save(moveChanges(library, table, id, place));
+    },
     remove(id: string): void {
       names.require(id);
       library.save([{ table, id, cells: { deleted: true } }]);

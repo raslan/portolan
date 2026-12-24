@@ -62,6 +62,7 @@ Every installed package has one job here, and no job has two packages. A check c
 | merging changes between machines    | `tinybase`                        |
 | CSS animations                      | `tw-animate-css`                  |
 | checking outside data               | `zod`                             |
+| reading and shrinking images        | `sharp`                           |
 | dragging in React                   | `@dnd-kit/react`                  |
 | how a drag starts                   | `@dnd-kit/dom`                    |
 | reordering lists during a drag      | `@dnd-kit/helpers`                |
@@ -138,6 +139,5 @@ Every gate from the list is on. All run on commit and in CI.
 
 ## Not built yet
 
-- Icons: picker and uploads
 - Themes, fonts and background
 - Sync between machines

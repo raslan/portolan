@@ -17,12 +17,11 @@ export function createLinks(library: LibraryStore, lists: NamedLists & { servers
 
   /** The changes that give a link everything the owner filled in. */
   function changesFor(id: string, input: LinkInput): Change[] {
-    const { name, url, addresses, server, category } = input;
+    const { addresses, server, category, ...basics } = input;
     for (const scope of Object.keys(addresses)) lists.scopes.require(scope);
     if (server) lists.servers.require(server);
     const cells = {
-      name,
-      url,
+      ...basics,
       server: server ?? "",
       category: category && lists.categories.findOrAdd(category),
     };
@@ -35,10 +34,11 @@ export function createLinks(library: LibraryStore, lists: NamedLists & { servers
       const addresses = addressesByLink(library);
       const servers = idsOf(lists.servers);
       const categories = idsOf(lists.categories);
-      return library.rows("links").map(({ id, name, url, server, category }) => ({
+      return library.rows("links").map(({ id, name, url, icon, server, category }) => ({
         id,
         name,
         url,
+        icon,
         addresses: addresses.get(id) ?? {},
         server: servers.has(server) ? server : null,
         category: categories.has(category) ? category : null,

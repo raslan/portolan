@@ -4,6 +4,7 @@
 !package.json
 !pnpm-lock.yaml
 !public
+!scripts/fetch-icons.sh
 !server
 !shared
 !src

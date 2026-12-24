@@ -1,5 +1,5 @@
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
-import { moveTo, type NamedList, type Place } from "../shared/library.ts";
+import type { NamedList, Place } from "../shared/library.ts";
 import type { Change, LibraryStore } from "./storage/library-store.ts";
 
 interface Ordered {
@@ -15,12 +15,22 @@ export function orderAtEnd(rows: Ordered[]): string {
 /** The changes that move one row of a table to its new place. */
 export function moveChanges(
   library: LibraryStore,
-  table: "links" | "servers" | NamedList,
+  table: "links" | NamedList,
   id: string,
   place: Place,
 ): Change[] {
-  const moved = moveTo<Ordered>(library.rows(table), id, place);
+  const moved = moveTo(library.rows(table), id, place);
   return newOrders(moved, id).map((row) => ({ table, id: row.id, cells: { order: row.order } }));
+}
+
+/** The rows with one moved to its new place. It stays put if both neighbours are gone. */
+function moveTo(rows: Ordered[], id: string, place: Place): Ordered[] {
+  const from = rows.findIndex((row) => row.id === id);
+  const others = rows.filter((row) => row.id !== id);
+  const after = others.findIndex((row) => row.id === place.after);
+  const before = others.findIndex((row) => row.id === place.before);
+  const to = after >= 0 ? after + 1 : before >= 0 ? before : from;
+  return others.toSpliced(to, 0, ...rows.slice(from, from + 1));
 }
 
 /** The rows that need a new order key so that all of them sort in the given sequence. */

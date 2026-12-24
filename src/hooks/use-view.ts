@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { VIEWS } from "@/lib/groups";
 
-const LAYOUTS = ["grid", "list"] as const;
+export const LAYOUTS = ["grid", "list"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 /** How the links are shown. Both choices live in the page's address, so a bookmark keeps them. */

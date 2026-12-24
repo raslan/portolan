@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
+import { type LinkInput, pageData } from "../shared/library.ts";
 
 const PASSWORD = "correct horse";
 
@@ -32,6 +33,27 @@ export class Machine {
       stdio: ["ignore", "ignore", "ignore"],
     });
     await expect.poll(() => isUp(this.url)).toBe(true);
+  }
+
+  /** Adds links without going through the page, for tests about something else. */
+  async addLinks(...links: { name: string; category: string; onThisServer?: boolean }[]) {
+    const login = await this.#send("POST", "/api/login", { password: PASSWORD });
+    const cookie = login.headers.get("Set-Cookie")?.split(";")[0] ?? "";
+    const { thisServer } = pageData.parse(await (await this.#send("GET", "/api/page")).json());
+    for (const { name, category, onThisServer } of links) {
+      const url = `http://${name.toLowerCase()}:80`;
+      const server = onThisServer ? thisServer : null;
+      const link: LinkInput = { name, url, icon: "", addresses: {}, server, category };
+      expect((await this.#send("POST", "/api/links", link, cookie)).status).toBe(201);
+    }
+  }
+
+  #send(method: string, path: string, body?: unknown, cookie = ""): Promise<Response> {
+    return fetch(this.url + path, {
+      method,
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
   }
 
   async stop(): Promise<void> {

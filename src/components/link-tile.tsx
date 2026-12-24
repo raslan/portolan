@@ -46,7 +46,7 @@ function TileContent({ link, address, layout, badge }: LinkTileProps & { badge?:
   return (
     <>
       <span className="relative transition-transform group-hover/link:-translate-y-0.5">
-        <LinkIcon name={link.name} layout={layout} />
+        <LinkIcon name={link.name} icon={link.icon} layout={layout} />
         {badge && (
           <span className="absolute -top-1.5 -right-1.5 animate-pop rounded-full bg-primary p-1 text-primary-foreground">
             <PencilIcon className="size-3" />

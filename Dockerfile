@@ -11,9 +11,15 @@ RUN pnpm run build
 FROM base AS libraries
 RUN pnpm install --frozen-lockfile --prod
 
+FROM alpine/git AS icons
+WORKDIR /app
+COPY scripts/fetch-icons.sh ./
+RUN sh fetch-icons.sh
+
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production DATA_FOLDER=/data
+COPY --from=icons /app/icons icons
 COPY --from=libraries /app/node_modules node_modules
 COPY --from=build /app/dist dist
 COPY package.json ./

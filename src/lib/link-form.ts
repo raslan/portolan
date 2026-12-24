@@ -14,6 +14,7 @@ export function readLinkForm(text: (name: string) => string, scopes: Named[]): L
   return {
     name: text("name"),
     url: text("url"),
+    icon: text("icon"),
     addresses: Object.fromEntries(addresses),
     server: server === NO_SERVER ? null : server,
     category: text("category"),

@@ -21,6 +21,10 @@ The links are in the Docker volume `data`. To update, copy the new version and r
 
 ## Develop
 
-`pnpm install`, then `git config core.hooksPath .githooks`. Run `ADMIN_PASSWORD=development pnpm run dev:server` and `pnpm run dev` side by side.
+`pnpm install`, then `git config core.hooksPath .githooks`, then `sh scripts/fetch-icons.sh` for the icons. Run `ADMIN_PASSWORD=development pnpm run dev:server` and `pnpm run dev` side by side.
 
 `pnpm run check` runs the checks and `pnpm test` the server tests. `pnpm run build && pnpm run e2e` runs the browser tests; the first time, install the browser with `pnpm exec playwright install --only-shell chromium`.
+
+## Credits
+
+The icons are from [selfh.st](https://selfh.st/icons/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

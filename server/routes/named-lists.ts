@@ -3,7 +3,7 @@ import { defaultScopeInput, nameInput, placeInput } from "../../shared/library.t
 import type { DefaultScope } from "../default-scope.ts";
 import type { NamedItems } from "../named-lists.ts";
 
-/** The routes for the scopes, the servers or the categories. */
+/** The routes for the scopes or the categories. */
 export function namedListRoutes(items: NamedItems): Hono {
   const routes = new Hono();
 

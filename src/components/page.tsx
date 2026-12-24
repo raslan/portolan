@@ -42,7 +42,7 @@ function LoadedPage({ page }: { page: PageData }) {
   const { canEdit } = page;
   const editing = canEdit && wantsToEdit;
   const groups = groupLinks(searchLinks(page, search), shown.view, page);
-  const first = groups[0]?.links[0];
+  const enterOpens = search === "" ? undefined : groups[0]?.links[0];
   const addLink = () => {
     setDialog({ kind: "link" });
   };
@@ -55,7 +55,7 @@ function LoadedPage({ page }: { page: PageData }) {
           value: search,
           onChange: setSearch,
           onSubmit: () => {
-            if (search && first) window.location.assign(addressIn(scope, first));
+            if (enterOpens) window.location.assign(addressIn(scope, enterOpens));
           },
         }}
         view={shown}
@@ -71,7 +71,7 @@ function LoadedPage({ page }: { page: PageData }) {
         }}
       />
       <main className="grid gap-6">
-        {!first && (
+        {groups.every((group) => group.links.length === 0) && (
           <NothingToShow searching={search !== ""} onAdd={canEdit ? addLink : undefined} />
         )}
         {editing ? (
@@ -85,7 +85,7 @@ function LoadedPage({ page }: { page: PageData }) {
             }}
           />
         ) : (
-          <Shelf groups={groups} layout={shown.layout} scope={scope} markFirst={search !== ""} />
+          <Shelf groups={groups} layout={shown.layout} scope={scope} marked={enterOpens} />
         )}
       </main>
       <PageDialogs page={page} open={dialog} onChange={setDialog} />

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Link, PageData } from "@shared/library.ts";
+import { IconField } from "@/components/icon-field";
 import { ServerField } from "@/components/server-field";
 import { SuggestField } from "@/components/suggest-field";
 import { TextField } from "@/components/text-field";
@@ -15,14 +17,7 @@ export function LinkFields({ link, page, errors }: LinkFieldsProps) {
   const { scopes, servers, categories } = page;
   return (
     <FieldGroup>
-      <TextField
-        label="Name"
-        name="name"
-        defaultValue={link?.name}
-        autoComplete="off"
-        autoFocus
-        error={errors["name"]}
-      />
+      <NameAndIcon link={link} errors={errors} />
       <AddressField
         label={scopes.length > 0 ? "Main address" : "Address"}
         name="url"
@@ -49,6 +44,27 @@ export function LinkFields({ link, page, errors }: LinkFieldsProps) {
         error={errors["category"]}
       />
     </FieldGroup>
+  );
+}
+
+/** The name is followed while typing, because the icon search and the letter come from it. */
+function NameAndIcon({ link, errors }: Pick<LinkFieldsProps, "link" | "errors">) {
+  const [name, setName] = useState(link?.name ?? "");
+  return (
+    <>
+      <TextField
+        label="Name"
+        name="name"
+        value={name}
+        onChange={(event) => {
+          setName(event.target.value);
+        }}
+        autoComplete="off"
+        autoFocus
+        error={errors["name"]}
+      />
+      <IconField linkName={name} defaultValue={link?.icon ?? ""} error={errors["icon"]} />
+    </>
   );
 }
 

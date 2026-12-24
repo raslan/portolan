@@ -1,22 +1,27 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { NAMED_LISTS } from "../shared/library.ts";
+import type { IconLibrary } from "./icon-library.ts";
 import type { Library } from "./library.ts";
 import type { Login } from "./login.ts";
 import { respondToError } from "./routes/failures.ts";
-import { pageFiles } from "./routes/files.ts";
+import { builtAssets, builtPage, libraryIcons } from "./routes/files.ts";
+import { iconRoutes, uploadedIconRoute } from "./routes/icons.ts";
 import { linkRoutes } from "./routes/links.ts";
 import { defaultScopeRoute, namedListRoutes } from "./routes/named-lists.ts";
 import { pageRoute } from "./routes/page.ts";
 import { serverRoutes } from "./routes/servers.ts";
 import { loginRoute, logoutRoute, requireLogin } from "./routes/session.ts";
+import type { Uploads } from "./uploads.ts";
 
 export interface AppParts {
   library: Library;
   login: Login;
+  icons: IconLibrary;
+  uploads: Uploads;
 }
 
-export function createApp({ library, login }: AppParts): Hono {
+export function createApp({ library, login, icons, uploads }: AppParts): Hono {
   const app = new Hono();
   app.onError(respondToError);
 
@@ -30,9 +35,12 @@ export function createApp({ library, login }: AppParts): Hono {
   app.route("/api/links", linkRoutes(library.links));
   app.route("/api/default-scope", defaultScopeRoute(library.defaultScope));
   app.route("/api/servers", serverRoutes(library.servers));
+  app.route("/api/icons", iconRoutes(icons, uploads));
   for (const list of NAMED_LISTS) app.route(`/api/${list}`, namedListRoutes(library[list]));
 
-  app.use("/assets/*", pageFiles("public, max-age=31536000, immutable"));
-  app.use("*", pageFiles("no-cache"));
+  app.route("/icons/uploads", uploadedIconRoute(uploads));
+  app.use("/icons/library/*", libraryIcons("/icons/library"));
+  app.use("/assets/*", builtAssets());
+  app.use("*", builtPage());
   return app;
 }

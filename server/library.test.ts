@@ -103,14 +103,12 @@ test("moving a link keeps every link, at any place in the list", () => {
 
 test("moving a link next to one that was just deleted leaves it where it was", () => {
   const library = testLibrary();
-  const [a = "", b = "", c = ""] = ["A", "B", "C"].map((name) =>
+  const [, b = "", c = ""] = ["A", "B", "C", "D"].map((name) =>
     library.links.add(linkCalled(name)),
   );
   library.links.remove(b);
   library.links.move(c, { after: b, before: null });
-  expect(names(library)).toEqual(["A", "C"]);
-  library.links.move(a, { after: c, before: null });
-  expect(names(library)).toEqual(["C", "A"]);
+  expect(names(library)).toEqual(["A", "C", "D"]);
 });
 
 test("moving a link into another group changes only that group", () => {

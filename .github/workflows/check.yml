@@ -21,6 +21,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run ci-gates
       - run: pnpm run build
+      - run: sh scripts/fetch-icons.sh
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm run e2e
       - run: git log --format=%H | while read -r c; do git log -1 --format=%B "$c" | pnpm exec commitlint || exit 1; done

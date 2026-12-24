@@ -4,16 +4,20 @@ import { ZodError } from "zod";
 import type { Failure } from "../../shared/library.ts";
 import {
   NameTaken,
+  NotAnImage,
   NotFound,
   NotLoggedIn,
   type Refusal,
+  TooLarge,
   TooManyAttempts,
   WrongPassword,
 } from "../errors.ts";
 
-const STATUS = new Map<new (message: string) => Refusal, 401 | 404 | 409 | 429>([
+const STATUS = new Map<new (message: string) => Refusal, 400 | 401 | 404 | 409 | 413 | 429>([
   [NotFound, 404],
   [NameTaken, 409],
+  [NotAnImage, 400],
+  [TooLarge, 413],
   [NotLoggedIn, 401],
   [WrongPassword, 401],
   [TooManyAttempts, 429],

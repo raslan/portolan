@@ -5,7 +5,7 @@ interface SegmentedProps<Value extends string> {
   /** What is being chosen, for screen readers. */
   label: string;
   options: readonly { value: Value; label: React.ReactNode }[];
-  value: Value | null;
+  value: Value;
   onChange: (value: Value) => void;
   className?: string;
 }
@@ -23,7 +23,7 @@ function Segmented<Value extends string>({
       type="single"
       data-slot="segmented"
       aria-label={label}
-      value={value ?? ""}
+      value={value}
       onValueChange={(next) => {
         const option = options.find((candidate) => candidate.value === next);
         if (option) onChange(option.value);

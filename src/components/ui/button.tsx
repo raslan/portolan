@@ -19,6 +19,7 @@ const buttonVariants = cva(
         icon: "size-10 rounded-lg",
         handle: "h-10 w-6 cursor-grab touch-none rounded-lg text-muted-foreground",
         chip: "h-7 rounded-full px-3 text-xs aria-pressed:border-primary aria-pressed:text-foreground",
+        picture: "size-12 rounded-lg",
         grid: "w-full flex-col gap-3 px-1 pt-4 pb-3 text-center",
         list: "w-full justify-start gap-3.5 rounded-lg px-2.5 py-2",
       },
