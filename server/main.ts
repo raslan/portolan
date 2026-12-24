@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import type { Server } from "node:http";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
@@ -9,6 +10,7 @@ import { openIconLibrary } from "./icon-library.ts";
 import { createLibrary } from "./library.ts";
 import { createLogin } from "./login.ts";
 import { BUILT_PAGE } from "./routes/files.ts";
+import { stopServer } from "./shutdown.ts";
 import { openDatabase } from "./storage/database.ts";
 import { openImages } from "./storage/image-store.ts";
 import { openLibrary } from "./storage/library-store.ts";
@@ -38,19 +40,28 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
     sync,
     html: readFileSync(join(BUILT_PAGE, "index.html"), "utf8"),
   });
+  // serve() uses node:http unless told otherwise, so the cast only narrows its union type.
   const server = serve({ fetch: app.fetch, port: PORT }, () => {
     console.log(`Start page is running on port ${PORT}`);
-  });
+  }) as Server;
   const stopSync = keepSyncing(store, sync);
 
-  for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.once(signal, () => {
-      stopSync();
-      server.close(() => {
+  let stopping = false;
+  const stop = () => {
+    if (stopping) return;
+    stopping = true;
+    stopSync();
+    stopServer(
+      server,
+      () => {
         database.close();
-      });
-    });
-  }
+      },
+      (code) => {
+        process.exit(code);
+      },
+    );
+  };
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, stop);
 }
 
 const { config, problems } = readConfig(process.env);
