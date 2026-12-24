@@ -2,6 +2,7 @@
 export class Refusal extends Error {}
 
 export class NotFound extends Refusal {}
+export class NameTaken extends Refusal {}
 export class NotLoggedIn extends Refusal {}
 export class WrongPassword extends Refusal {}
 export class TooManyAttempts extends Refusal {}

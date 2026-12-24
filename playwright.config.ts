@@ -6,5 +6,5 @@ export default defineConfig({
   timeout: 15_000,
   outputDir: "node_modules/.cache/playwright",
   reporter: "list",
-  use: { trace: "retain-on-failure" },
+  use: { actionTimeout: 4_000, trace: "retain-on-failure" },
 });

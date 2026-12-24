@@ -5,8 +5,8 @@ import { openDatabase } from "./storage/database.ts";
 import { openLibrary } from "./storage/library-store.ts";
 import { testMachine } from "./testing.ts";
 
-const jellyfin = { name: "Jellyfin", url: "http://192.168.1.10:8096" };
-const immich = { name: "Immich", url: "http://192.168.1.10:2283" };
+const jellyfin = { name: "Jellyfin", url: "http://192.168.1.10:8096", addresses: {} };
+const immich = { name: "Immich", url: "http://192.168.1.10:2283", addresses: {} };
 
 /** A database, and a way to open the links in it as if the machine had just started. */
 function storedLinks() {
@@ -73,5 +73,5 @@ test("an address without http:// gets it", async () => {
   const { logIn, send, library } = testMachine();
   await logIn();
   await send("POST", "/api/links", { ...jellyfin, url: "192.168.1.10:8096" });
-  expect(library.rows("links")).toMatchObject([jellyfin]);
+  expect(library.rows("links")).toMatchObject([{ url: "http://192.168.1.10:8096" }]);
 });

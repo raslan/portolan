@@ -2,10 +2,18 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import type { Failure } from "../../shared/library.ts";
-import { NotFound, NotLoggedIn, type Refusal, TooManyAttempts, WrongPassword } from "../errors.ts";
+import {
+  NameTaken,
+  NotFound,
+  NotLoggedIn,
+  type Refusal,
+  TooManyAttempts,
+  WrongPassword,
+} from "../errors.ts";
 
-const STATUS = new Map<new (message: string) => Refusal, 401 | 404 | 429>([
+const STATUS = new Map<new (message: string) => Refusal, 401 | 404 | 409 | 429>([
   [NotFound, 404],
+  [NameTaken, 409],
   [NotLoggedIn, 401],
   [WrongPassword, 401],
   [TooManyAttempts, 429],

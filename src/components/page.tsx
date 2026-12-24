@@ -1,19 +1,19 @@
 import { useState } from "react";
-import type { Link, PageData } from "@shared/library.ts";
+import { addressIn, type PageData } from "@shared/library.ts";
 import { Loading } from "@/components/loading";
-import { LinkDialog } from "@/components/link-dialog";
-import { LoginDialog } from "@/components/login-dialog";
 import { Notice } from "@/components/notice";
+import { type OpenDialog, PageDialogs } from "@/components/page-dialogs";
 import { Shelf } from "@/components/shelf";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
-import { useLogOut, usePage } from "@/hooks/use-page";
+import { usePage } from "@/hooks/use-page";
+import { useScope } from "@/hooks/use-scope";
 import { searchLinks } from "@/lib/search";
 
 export function Page() {
   const page = usePage();
 
-  if (page.data) return <LoadedPage {...page.data} />;
+  if (page.data) return <LoadedPage page={page.data} />;
   if (page.error) {
     return (
       <Notice title={page.error.message}>
@@ -30,25 +30,17 @@ export function Page() {
   return <Loading />;
 }
 
-type OpenDialog = { kind: "login" } | { kind: "link"; link?: Link } | undefined;
-
-function LoadedPage({ canEdit, links }: PageData) {
+function LoadedPage({ page }: { page: PageData }) {
   const [search, setSearch] = useState("");
   const [wantsToEdit, setWantsToEdit] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog>();
-  const logOut = useLogOut();
+  const { scope, chooseScope } = useScope(page);
 
+  const { canEdit } = page;
   const editing = canEdit && wantsToEdit;
-  const found = searchLinks(links, search);
-  const closeDialog = () => {
-    setDialog(undefined);
-  };
+  const found = searchLinks(page.links, search);
   const addLink = () => {
     setDialog({ kind: "link" });
-  };
-  const changeEditing = (wanted: boolean) => {
-    setWantsToEdit(wanted);
-    if (wanted && !canEdit) setDialog({ kind: "login" });
   };
 
   return (
@@ -59,20 +51,27 @@ function LoadedPage({ canEdit, links }: PageData) {
           value: search,
           onChange: setSearch,
           onSubmit: () => {
-            if (search && found[0]) window.location.assign(found[0].url);
+            if (search && found[0]) window.location.assign(addressIn(scope, found[0]));
           },
         }}
+        scopes={page.scopes}
+        scope={scope}
+        onScopeChange={chooseScope}
         editing={editing}
-        onEditingChange={changeEditing}
+        onEditingChange={(wanted) => {
+          setWantsToEdit(wanted);
+          if (wanted && !canEdit) setDialog({ kind: "login" });
+        }}
         onAdd={addLink}
-        onLogOut={() => {
-          logOut.mutate();
+        onOpenSettings={() => {
+          setDialog(canEdit ? { kind: "settings" } : { kind: "login", next: "settings" });
         }}
       />
       <main>
         {found.length > 0 ? (
           <Shelf
             links={found}
+            scope={scope}
             markFirst={search !== ""}
             onEdit={
               editing
@@ -86,8 +85,7 @@ function LoadedPage({ canEdit, links }: PageData) {
           <NothingToShow searching={search !== ""} onAdd={canEdit ? addLink : undefined} />
         )}
       </main>
-      {dialog?.kind === "login" && <LoginDialog onClose={closeDialog} onLoggedIn={closeDialog} />}
-      {dialog?.kind === "link" && <LinkDialog link={dialog.link} onClose={closeDialog} />}
+      <PageDialogs page={page} open={dialog} onChange={setDialog} />
     </div>
   );
 }

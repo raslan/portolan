@@ -27,7 +27,7 @@ test("a mistake in the form is explained next to the field", async ({ page, newM
   await openForEditing(page, machine);
   await page.getByRole("button", { name: "Add link" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Add link" }).click();
-  await expect(page.getByLabel("Name")).toHaveAccessibleDescription("Give the link a name");
+  await expect(page.getByLabel("Name")).toHaveAccessibleDescription("Enter a name");
   await expect(page.getByLabel("Address")).toHaveAccessibleDescription("Enter an address");
 });
 

@@ -3,7 +3,7 @@ import { pageData } from "../shared/library.ts";
 import { SESSION_DAYS } from "./login.ts";
 import { PASSWORD, testMachine } from "./testing.ts";
 
-const jellyfin = { name: "Jellyfin", url: "http://192.168.1.10:8096" };
+const jellyfin = { name: "Jellyfin", url: "http://192.168.1.10:8096", addresses: {} };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -15,12 +15,12 @@ afterEach(() => {
 test("a visitor can see the page", async () => {
   const { send } = testMachine();
   const page = pageData.parse(await (await send("GET", "/api/page")).json());
-  expect(page).toEqual({ canEdit: false, links: [] });
+  expect(page).toEqual({ canEdit: false, links: [], scopes: [], defaultScope: null });
 });
 
 test("no route changes anything without a login", async () => {
   const { app, send, library } = testMachine();
-  library.write("links", "one", { ...jellyfin, order: "a0" });
+  library.save([{ table: "links", id: "one", cells: { name: "Jellyfin", order: "a0" } }]);
 
   const changing = app.routes.filter(
     ({ method, path }) => !["GET", "HEAD", "ALL"].includes(method) && path !== "/api/login",
@@ -37,7 +37,7 @@ test("the right password allows changes", async () => {
   const { logIn, send, library } = testMachine();
   expect((await logIn()).status).toBe(204);
   expect((await send("POST", "/api/links", jellyfin)).status).toBe(201);
-  expect(library.rows("links")).toMatchObject([jellyfin]);
+  expect(library.rows("links")).toMatchObject([{ name: "Jellyfin" }]);
 });
 
 test("a wrong password does not", async () => {

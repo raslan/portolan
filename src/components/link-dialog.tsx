@@ -1,5 +1,6 @@
-import type { Link } from "@shared/library.ts";
+import type { Link, LinkInput, Scope } from "@shared/library.ts";
 import { DeleteButton } from "@/components/delete-button";
+import { Problem } from "@/components/problem";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,20 +11,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError, FieldGroup } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { useRemoveLink, useSaveLink } from "@/hooks/use-page";
 import { onFormSubmit } from "@/lib/form";
 
 interface LinkDialogProps {
   /** The link to change. Without one, the dialog adds a new link. */
   link: Link | undefined;
+  scopes: Scope[];
   onClose: () => void;
 }
 
-export function LinkDialog({ link, onClose }: LinkDialogProps) {
+export function LinkDialog({ link, scopes, onClose }: LinkDialogProps) {
   const save = useSaveLink(link?.id);
   const submit = onFormSubmit((text) => {
-    save.mutate({ name: text("name"), url: text("url") }, { onSuccess: onClose });
+    save.mutate(readLink(text, scopes), { onSuccess: onClose });
   });
 
   return (
@@ -33,11 +35,11 @@ export function LinkDialog({ link, onClose }: LinkDialogProps) {
           <DialogHeader>
             <DialogTitle>{link ? `Edit ${link.name}` : "Add a link"}</DialogTitle>
             <DialogDescription className="sr-only">
-              The name and address of the link.
+              The name and addresses of the link.
             </DialogDescription>
           </DialogHeader>
-          <LinkFields link={link} errors={save.error?.fields ?? {}} />
-          {save.error && <FieldError>{save.error.message}</FieldError>}
+          <LinkFields link={link} scopes={scopes} errors={save.error?.fields ?? {}} />
+          <Problem of={[save]} />
           <DialogFooter>
             {link && <DeleteLink link={link} onDeleted={onClose} />}
             <Button type="submit" disabled={save.isPending}>
@@ -50,12 +52,22 @@ export function LinkDialog({ link, onClose }: LinkDialogProps) {
   );
 }
 
+const addressField = (scope: Scope) => `addresses.${scope.id}`;
+
+function readLink(text: (name: string) => string, scopes: Scope[]): LinkInput {
+  const addresses = scopes
+    .map((scope) => [scope.id, text(addressField(scope)).trim()] as const)
+    .filter(([, address]) => address !== "");
+  return { name: text("name"), url: text("url"), addresses: Object.fromEntries(addresses) };
+}
+
 interface LinkFieldsProps {
   link: Link | undefined;
+  scopes: Scope[];
   errors: Record<string, string>;
 }
 
-function LinkFields({ link, errors }: LinkFieldsProps) {
+function LinkFields({ link, scopes, errors }: LinkFieldsProps) {
   return (
     <FieldGroup>
       <TextField
@@ -66,19 +78,37 @@ function LinkFields({ link, errors }: LinkFieldsProps) {
         autoFocus
         error={errors["name"]}
       />
-      <TextField
-        label="Address"
+      <AddressField
+        label={scopes.length > 0 ? "Main address" : "Address"}
         name="url"
-        type="text"
-        inputMode="url"
-        autoCapitalize="none"
-        spellCheck={false}
         placeholder="192.168.1.10:8096"
         defaultValue={link?.url}
-        autoComplete="off"
         error={errors["url"]}
       />
+      {scopes.map((scope) => (
+        <AddressField
+          key={scope.id}
+          label={`${scope.name} address`}
+          name={addressField(scope)}
+          placeholder="Same as the main address"
+          defaultValue={link?.addresses[scope.id]}
+          error={errors[addressField(scope)]}
+        />
+      ))}
     </FieldGroup>
+  );
+}
+
+function AddressField(props: React.ComponentProps<typeof TextField>) {
+  return (
+    <TextField
+      type="text"
+      inputMode="url"
+      autoCapitalize="none"
+      autoComplete="off"
+      spellCheck={false}
+      {...props}
+    />
   );
 }
 
@@ -88,11 +118,12 @@ function DeleteLink({ link, onDeleted }: { link: Link; onDeleted: () => void }) 
     <div className="mr-auto flex flex-wrap items-center gap-2">
       <DeleteButton
         name={link.name}
+        consequence="It disappears from every machine."
         onDelete={() => {
           remove.mutate(link.id, { onSuccess: onDeleted });
         }}
       />
-      {remove.error && <FieldError>{remove.error.message}</FieldError>}
+      <Problem of={[remove]} />
     </div>
   );
 }

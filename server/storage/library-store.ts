@@ -1,5 +1,4 @@
 import { createMergeableStore } from "tinybase/mergeable-store";
-import type { Cell } from "tinybase/store";
 import type { z } from "zod";
 import { syncedTables } from "../../shared/library.ts";
 import type { Database } from "./database.ts";
@@ -7,15 +6,21 @@ import { parseMergeableContent } from "./mergeable-content.ts";
 
 type TableName = keyof typeof syncedTables;
 type Cells<Name extends TableName> = z.infer<(typeof syncedTables)[Name]> & { order: string };
+/** New values for some cells of a row, which is created if needed. Deleting is for good. */
+export type Change = {
+  [Name in TableName]: {
+    table: Name;
+    id: string;
+    cells: Partial<Cells<Name>> | { deleted: true };
+  };
+}[TableName];
 type Row<Name extends TableName> = Cells<Name> & { id: string };
 
 export interface LibraryStore {
   /** The rows that are not deleted, in display order. */
   rows<Name extends TableName>(table: Name): Row<Name>[];
-  /** Adds a row or changes some of its cells, and saves before returning. */
-  write<Name extends TableName>(table: Name, id: string, cells: Partial<Cells<Name>>): void;
-  /** Marks a row as deleted for good and saves before returning. */
-  remove(table: TableName, id: string): void;
+  /** Makes the changes together, and saves before returning. */
+  save(changes: Change[]): void;
 }
 
 /** What TinyBase needs to know: every cell is text, except the mark for deleted rows. */
@@ -34,7 +39,7 @@ export function openLibrary(database: Database, machineId: string): LibraryStore
   const saved = database.prepare("SELECT content FROM documents WHERE name = 'library'").get();
   if (saved) store.setMergeableContent(parseMergeableContent(String(saved["content"])));
 
-  function save(): void {
+  function persist(): void {
     database
       .prepare(
         "INSERT INTO documents VALUES ('library', ?) ON CONFLICT DO UPDATE SET content = excluded.content",
@@ -46,17 +51,17 @@ export function openLibrary(database: Database, machineId: string): LibraryStore
     rows<Name extends TableName>(table: Name) {
       return Object.entries(store.getTable(table))
         .filter(([, cells]) => !cells["deleted"])
-        .map(([id, cells]) => ({ ...cells, id }) as Row<Name>)
-        .sort(byOrder);
-    },
-    write(table, id, cells) {
-      store.setPartialRow(table, id, cells as Record<string, Cell>);
-      save();
+        .map(([id, cells]) => ({ ...cells, id }) as { id: string; order: string })
+        .sort(byOrder) as Row<Name>[];
     },
     // Rows are never dropped: a machine that was away needs the mark to delete its own copy.
-    remove(table, id) {
-      store.setCell(table, id, "deleted", true);
-      save();
+    save(changes) {
+      store.transaction(() => {
+        for (const { table, id, cells } of changes) {
+          store.setPartialRow(table, id, cells);
+        }
+      });
+      persist();
     },
   };
 }

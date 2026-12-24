@@ -9,7 +9,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 const PASSWORD = "correct horse";
 
 /** A real server process with its own port and database. */
-class Machine {
+export class Machine {
   readonly url: string;
   readonly #port: number;
   readonly #folder: string;
@@ -86,11 +86,18 @@ export async function openForEditing(page: Page, machine: Machine): Promise<void
   await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
 }
 
-export async function addLink(page: Page, name: string, address: string): Promise<void> {
+/** Adds a link through the page. `more` maps the labels of other fields to what goes in them. */
+export async function addLink(
+  page: Page,
+  name: string,
+  address: string,
+  more: Record<string, string> = {},
+): Promise<void> {
   await page.getByRole("button", { name: "Add link" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill(name);
-  await dialog.getByLabel("Address").fill(address);
+  await dialog.getByLabel(/^(Main address|Address)$/).fill(address);
+  for (const [label, text] of Object.entries(more)) await dialog.getByLabel(label).fill(text);
   await dialog.getByRole("button", { name: "Add link" }).click();
   await expect(dialog).toBeHidden();
 }

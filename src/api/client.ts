@@ -56,3 +56,19 @@ export async function changeLink(id: string, link: LinkInput): Promise<void> {
 export async function removeLink(id: string): Promise<void> {
   await request("DELETE", `/api/links/${id}`);
 }
+
+export async function addScope(name: string): Promise<void> {
+  await request("POST", "/api/scopes", { name });
+}
+
+export async function renameScope(id: string, name: string): Promise<void> {
+  await request("PUT", `/api/scopes/${id}`, { name });
+}
+
+export async function removeScope(id: string): Promise<void> {
+  await request("DELETE", `/api/scopes/${id}`);
+}
+
+export async function makeDefaultScope(id: string): Promise<void> {
+  await request("PUT", "/api/default-scope", { id });
+}

@@ -14,7 +14,7 @@
     "check": "pnpm run \"/^check:/\"",
     "check:types": "tsc --noEmit",
     "check:types-ui": "tsc --noEmit -p src",
-    "check:lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
+    "check:lint": "eslint . --max-warnings 0",
     "check:format": "prettier . --check --log-level warn --cache",
     "check:unused": "knip",
     "check:imports": "depcruise . --config .dependency-cruiser.json",

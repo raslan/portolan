@@ -133,8 +133,7 @@ Every gate from the list is on. All run on commit and in CI.
 
 ## Not built yet
 
-- Scopes: create, rename, reorder, delete, default, switcher in the top bar, one address per scope
-- Settings
+- Reordering scopes
 - Views by server and category, grid and list, dragging
 - Icons: picker and uploads
 - Themes, fonts and background
