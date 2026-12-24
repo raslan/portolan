@@ -17,7 +17,7 @@ import { openLibrary } from "./storage/library-store.ts";
 import { openSettings } from "./storage/settings.ts";
 import { createJoining } from "./sync/joining.ts";
 import { createSync, keepSyncing } from "./sync/sync.ts";
-import { createUploads } from "./uploads.ts";
+import { createUploads, tidyUploads } from "./uploads.ts";
 
 function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   const database = openDatabase(join(DATA_FOLDER, "start-page.db"));
@@ -29,6 +29,9 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   const store = openLibrary(database, machineId);
   const library = createLibrary(store, machineId, settings);
   const uploads = createUploads(images);
+  const tidy = tidyUploads(images, library);
+  tidy.sweep();
+  store.onChange(tidy.changed);
   const sync = createSync(store, library, uploads);
   const app = createApp({
     library,
