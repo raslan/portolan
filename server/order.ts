@@ -7,6 +7,19 @@ interface Ordered {
   order: string;
 }
 
+/** Whether something can be sorted by this value, and moved next to what has it. */
+export function isOrderKey(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    generateKeyBetween(value, null);
+    return true;
+  } catch (error) {
+    // The library has no other way to say that a key is not one of its own.
+    if (error instanceof Error) return false;
+    throw error;
+  }
+}
+
 /** The order key that puts something after all of these rows. */
 export function orderAtEnd(rows: Ordered[]): string {
   return generateKeyBetween(rows.at(-1)?.order, null);

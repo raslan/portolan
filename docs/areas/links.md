@@ -6,7 +6,7 @@ Links, with their scopes, categories, order and icons.
 
 **Rows are marked as deleted, never removed.** A machine that was away learns about a deletion only from the mark. Dropping the row would bring the link back from its copy.
 
-**Everything that travels between machines is text in `syncedTables`.** A new field for links goes there and syncs by itself. A cell that is missing reads as empty text, so older data keeps working.
+**Everything that travels between machines is text in `syncedTables`.** A new field for links goes there and syncs by itself. A cell that is missing reads as empty text, so the schema of a new field must accept empty text. Otherwise older data is refused when servers sync.
 
 **A link's address for a scope is its own row**, with an id made from both ids. Two machines that fill in different scopes for one link then change different rows, and both survive.
 

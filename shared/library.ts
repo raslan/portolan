@@ -28,7 +28,7 @@ export const syncedTables = {
   /** The machines that run this page. A row's id is the machine's own id. The key is secret. */
   servers: z.object({ ...namedCells, address: z.string(), key: z.string() }),
   /** The address of a link in one scope, when it differs from the main one. Empty means none. */
-  addresses: z.object({ link: id, scope: id, url: z.string() }),
+  addresses: z.object({ link: id, scope: id, url: webAddress.or(z.literal("")) }),
   /** Single choices, such as the default scope. The row's id says which. */
   choices: z.object({ value: z.string() }),
 };

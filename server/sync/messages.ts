@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { syncedTables } from "../../shared/library.ts";
+import { isOrderKey } from "../order.ts";
 import { type LibraryContent, libraryContent } from "../storage/mergeable-content.ts";
 
 /** The header with the id of the machine that sends a request. Its key goes in Authorization. */
@@ -13,24 +14,36 @@ const server = syncedTables.servers.extend({ id: filled, address: filled, key: f
 
 /**
  * Everything a machine has. One bad value would spread to all machines and break the page on each,
- * so every row that is not deleted has to be complete and valid.
+ * so every row that is not deleted has to be valid.
  */
 export const sharedContent = libraryContent.refine(hasValidRows, "Some of the content is damaged.");
 
 function hasValidRows([[tables]]: LibraryContent): boolean {
-  return Object.entries(syncedTables).every(([name, schema]) =>
-    Object.values(tables[name]?.[0] ?? {}).every(([cells]) => {
+  return Object.entries(syncedTables).every(([table, schema]) => {
+    // What has a name is shown in a list that the owner can reorder.
+    const isOrdered = "name" in schema.shape;
+    return Object.values(tables[table]?.[0] ?? {}).every(([cells]) => {
       if (cells["deleted"]?.[0] === true) return true;
-      const values = Object.entries(cells).map(([cell, [value]]) => [cell, value]);
-      return schema.safeParse(Object.fromEntries(values)).success;
-    }),
-  );
+      if (isOrdered && !isOrderKey(cells["order"]?.[0])) return false;
+      return fits(schema, (cell) => cells[cell]?.[0] ?? "");
+    });
+  });
 }
+
+/** Whether the values are what the schema makes of them. A missing cell counts as empty text. */
+function fits({ shape }: z.ZodObject, valueOf: (cell: string) => unknown): boolean {
+  return Object.entries(shape).every(([cell, type]) => {
+    const result = z.safeParse(type, valueOf(cell));
+    return result.success && result.data === valueOf(cell);
+  });
+}
+
+const { name } = syncedTables.servers.shape;
 
 /** What a machine tells about itself to someone who has its key. */
 export const introduction = z.object({
   id: filled,
-  name: filled,
+  name,
   links: z.number(),
   /** How many servers its group has, itself included. */
   servers: z.number(),
@@ -42,7 +55,7 @@ export const joinRequest = z.strictObject({
   /** The machine that asks. */
   from: server,
   /** How the asked machine is entered in the list. */
-  entry: z.strictObject({ name: filled, address: filled, order: filled }),
+  entry: z.strictObject({ name, address: filled, order: z.string().refine(isOrderKey) }),
   /** How many links the owner agreed to lose. */
   mayReplace: z.number(),
 });

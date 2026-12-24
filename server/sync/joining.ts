@@ -42,11 +42,11 @@ export function createJoining(store: LibraryStore, { links, servers }: Library) 
         const content = await other.welcome({ newcomer: from, address: access.address });
         try {
           requireReplaceable(agreed);
+          store.replace(content, []);
         } catch (error) {
           await other.withdraw();
           throw error;
         }
-        store.replace(content, []);
       } else {
         const { name, order } = servers.entryFor({ ...them, ...access }).cells;
         const entry = { name, order, address: access.address };

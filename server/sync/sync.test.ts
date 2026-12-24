@@ -133,20 +133,56 @@ test("an exchange that waits while its server is removed does no harm there", as
   expect(linkNames(pi)).toEqual(["Jellyfin", "Immich"]);
 });
 
-test("content with a damaged row is refused before it can spread", async () => {
-  const { nas } = await group();
-  const id = idOf(nas, "Jellyfin");
-  const damaged = JSON.stringify(nas.store.content()).replaceAll("http://main:8096", "not a link:");
-  const response = await nas.app.request("/sync/exchange", {
+/** Sends content to a machine as if it came from pi. */
+const sendAsPi = (to: Awaited<ReturnType<typeof start>>, content: string) =>
+  to.app.request("/sync/exchange", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${nas.library.servers.self().key}`,
+      Authorization: `Bearer ${to.library.servers.self().key}`,
       "X-Start-Page-Server": "pi",
     },
-    body: damaged,
+    body: content,
   });
-  expect(response.status).toBe(400);
-  expect(nas.library.links.list().find((link) => link.id === id)?.url).toBe("http://main:8096");
+
+test("content that says this server was removed makes it leave, with its links and key", async () => {
+  const { nas, tower } = await group();
+  const { key } = tower.library.servers.self();
+  nas.library.servers.remove("tower");
+  await sendAsPi(tower, JSON.stringify(nas.store.content()));
+  expect(serverNames(tower)).toEqual(["tower"]);
+  expect(tower.library.servers.self().key).toBe(key);
+  expect(linkNames(tower)).toEqual(["Jellyfin", "Immich"]);
+});
+
+test.each([
+  ["a link's main address", "http://main:8096", "javascript:alert(1)"],
+  ["a link's address for a scope", "http://lan", "javascript:alert(1)"],
+  ["an address that is not complete", "http://lan", "lan"],
+  ["a name", "Jellyfin", ""],
+  ["an order key", '"a0"', '"not a key"'],
+  ["an empty order key", '"a0"', '""'],
+])("damaged content is refused before it can spread: %s", async (_what, right, wrong) => {
+  const { nas } = await group();
+  const home = nas.library.scopes.add("Home");
+  const addresses = { [home]: "http://lan" };
+  nas.library.links.change(idOf(nas, "Jellyfin"), linkCalled("Jellyfin", { addresses }));
+  const content = JSON.stringify(nas.store.content());
+  expect((await sendAsPi(nas, content)).status).toBe(200);
+
+  expect(content).toContain(right);
+  expect((await sendAsPi(nas, content.replaceAll(right, wrong))).status).toBe(400);
+  expect(JSON.stringify(nas.store.content())).toBe(content);
+});
+
+test("content from before a field existed is still taken", async () => {
+  const { nas, pi } = await group();
+  off.add("nas");
+  pi.library.links.add(linkCalled("From an older version"));
+  const older = JSON.stringify(pi.store.content(), (cell, value: unknown) =>
+    cell === "category" ? undefined : value,
+  );
+  expect((await sendAsPi(nas, older)).status).toBe(200);
+  expect(linkNames(nas)).toContain("From an older version");
 });
 
 test("keys stay out of the browser, except this server's own in the owner's settings", async () => {

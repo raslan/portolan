@@ -128,15 +128,20 @@ test("servers with the same, longest possible name can join", async () => {
   expect(new Set(serverNames(nas)).size).toBe(2);
 });
 
-test("a join that cannot be saved keeps the old list", async () => {
+test.each([
+  ["it is added on another server", "nas", "pi", 409],
+  ["it adds the other server itself", "pi", "nas", 500],
+])("a join that cannot be saved keeps the old list when %s", async (_when, to, name, status) => {
   const pi = await start("pi", "Old one");
-  await start("nas", "Jellyfin");
+  const nas = await start("nas", "Jellyfin");
   pi.database.exec(
     "CREATE TRIGGER full BEFORE INSERT ON documents BEGIN SELECT RAISE(FAIL, 'disk full'); END",
   );
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 1 } })).status).toBe(409);
+  const response = await add(to, name, { mayReplace: { id: "pi", links: 1 } });
+  expect(response.status).toBe(status);
   expect(linkNames(pi)).toEqual(["Old one"]);
+  expect(serverNames(nas)).toEqual(["nas"]);
 });
 
 test("a removed server is refused, keeps its links and cannot remove the others", async () => {
