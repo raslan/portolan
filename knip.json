@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/knip/schema.json",
   "entry": ["scripts/check-*.ts"],
-  "project": ["{src,server,shared,scripts}/**/*.{ts,tsx,js}"],
+  "project": ["{src,server,shared,scripts}/**/*.{ts,tsx,js,css}"],
   "treatConfigHintsAsErrors": true
 }

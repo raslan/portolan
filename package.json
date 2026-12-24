@@ -8,6 +8,9 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "dev": "vite",
+    "dev:server": "node --watch server/main.ts",
+    "build": "vite build",
     "check": "pnpm run \"/^check:/\"",
     "check:types": "tsc --noEmit",
     "check:types-ui": "tsc --noEmit -p src",
@@ -19,8 +22,9 @@
     "check:suppressions": "node scripts/check-suppressions.ts",
     "check:libraries": "node scripts/check-libraries.ts",
     "check:styles": "node scripts/check-styles.ts",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "test:changed": "vitest run --changed",
+    "e2e": "playwright test",
     "secrets": "sh scripts/gitleaks.sh",
     "secrets:staged": "sh scripts/gitleaks.sh --staged",
     "commit-gates": "pnpm run \"/^(check:.*|test:changed|secrets:staged)$/\"",
@@ -31,7 +35,8 @@
     "printWidth": 100,
     "plugins": [
       "prettier-plugin-tailwindcss"
-    ]
+    ],
+    "tailwindStylesheet": "./src/index.css"
   },
   "commitlint": {
     "extends": [
@@ -42,18 +47,41 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.9",
     "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "dependency-cruiser": "^18.9.1",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-sonarjs": "^4.2.3",
     "jscpd": "^5.4.4",
     "knip": "^6.57.0",
+    "lucide-react": "^1.96.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "fractional-indexing": "^4.0.0",
+    "hono": "^5.0.5",
+    "tinybase": "^10.1.0",
+    "zod": "^4.6.7"
   }
 }

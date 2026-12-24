@@ -100,6 +100,11 @@ export default defineConfig(
   { files: ["src/api/**"], rules: forbidGlobals(...browserStorage) },
   { files: ["src/lib/scope-choice.ts"], rules: forbidGlobals(network) },
   {
+    // Playwright reads which fixtures a fixture needs from this pattern, even when it is empty.
+    files: ["e2e/**"],
+    rules: { "no-empty-pattern": ["error", { allowObjectPatternsAsParameters: true }] },
+  },
+  {
     files: ["**/*.test.{ts,tsx}"],
     rules: { "max-lines-per-function": "off" },
   },

@@ -1,0 +1,17 @@
+/* Extra tokens, derived from the shadcn variables. `[data-theme]` re-resolves them on any themed
+   element, not only the root. Layered, so a theme file (unlayered) can override a token the
+   derivation can't reproduce. */
+@layer base {
+  :root,
+  [data-theme] {
+    --px-accent: hsl(var(--primary));
+    --px-accent-secondary: color-mix(in srgb, var(--px-accent) 90%, black);
+    --px-accent-dim: rgb(from var(--px-accent) r g b / 0.12);
+    --px-accent-border: rgb(from var(--px-accent) r g b / 0.25);
+    --px-bg-surface: color-mix(in srgb, hsl(var(--background)), hsl(var(--foreground)) 3%);
+    --px-bg-elevated: color-mix(in srgb, hsl(var(--card)), hsl(var(--foreground)) 4%);
+    --px-text-muted: hsl(var(--muted-foreground));
+    /* Opaque page-level background, for sticky bars that sit over scrolling content. */
+    --px-bg-base: hsl(var(--background));
+  }
+}

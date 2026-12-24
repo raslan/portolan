@@ -16,8 +16,11 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run ci-gates
+      - run: pnpm run build
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm run e2e
       - run: git log --format=%H | while read -r c; do git log -1 --format=%B "$c" | pnpm exec commitlint || exit 1; done

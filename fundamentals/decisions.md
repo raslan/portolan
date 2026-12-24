@@ -17,32 +17,55 @@ The agreed behaviour is in `docs/superpowers/specs/2026-12-24-start-page-design.
 
 ## reuse-first
 
-Look first at Node, the browser, shadcn and the libraries below. TinyBase merges, zod validates, sharp handles images, dnd-kit drags, Hono serves. They are added when the first slice needs them.
+Look first at Node, the browser, shadcn and the libraries below. TinyBase merges, zod validates, sharp handles images, dnd-kit drags, Hono serves. Those not in the table yet are added when a slice needs them.
 
 ### Libraries
 
 Every installed package has one job here, and no job has two packages. A check compares this table with `package.json`.
 
-| Job                               | Package                           |
-| --------------------------------- | --------------------------------- |
-| commit message check              | `@commitlint/cli`                 |
-| commit message format             | `@commitlint/config-conventional` |
-| basic lint rules                  | `@eslint/js`                      |
-| types for Node                    | `@types/node`                     |
-| circular imports and layers       | `dependency-cruiser`              |
-| lint                              | `eslint`                          |
-| React hook lint rules             | `eslint-plugin-react-hooks`       |
-| commented-out code                | `eslint-plugin-sonarjs`           |
-| duplicate code                    | `jscpd`                           |
-| unused code, exports and packages | `knip`                            |
-| format                            | `prettier`                        |
-| order of Tailwind classes         | `prettier-plugin-tailwindcss`     |
-| types                             | `typescript`                      |
-| typed lint rules                  | `typescript-eslint`               |
-| building the page                 | `vite`                            |
-| tests                             | `vitest`                          |
+| Job                                 | Package                           |
+| ----------------------------------- | --------------------------------- |
+| commit message check                | `@commitlint/cli`                 |
+| commit message format               | `@commitlint/config-conventional` |
+| basic lint rules                    | `@eslint/js`                      |
+| types for Node                      | `@types/node`                     |
+| circular imports and layers         | `dependency-cruiser`              |
+| lint                                | `eslint`                          |
+| React hook lint rules               | `eslint-plugin-react-hooks`       |
+| commented-out code                  | `eslint-plugin-sonarjs`           |
+| duplicate code                      | `jscpd`                           |
+| unused code, exports and packages   | `knip`                            |
+| format                              | `prettier`                        |
+| order of Tailwind classes           | `prettier-plugin-tailwindcss`     |
+| types                               | `typescript`                      |
+| typed lint rules                    | `typescript-eslint`               |
+| building the page                   | `vite`                            |
+| tests                               | `vitest`                          |
+| variable font files                 | `@fontsource-variable/geist`      |
+| running the server on Node          | `@hono/node-server`               |
+| browser tests                       | `@playwright/test`                |
+| Tailwind in the build               | `@tailwindcss/vite`               |
+| server data in the page             | `@tanstack/react-query`           |
+| types for React                     | `@types/react`                    |
+| types for React DOM                 | `@types/react-dom`                |
+| React in the build                  | `@vitejs/plugin-react`            |
+| component variants                  | `class-variance-authority`        |
+| joining class names                 | `clsx`                            |
+| order that merges without conflicts | `fractional-indexing`             |
+| web server                          | `hono`                            |
+| interface icons                     | `lucide-react`                    |
+| accessible dialogs and controls     | `radix-ui`                        |
+| interface                           | `react`                           |
+| interface in the browser            | `react-dom`                       |
+| resolving clashing Tailwind classes | `tailwind-merge`                  |
+| styling                             | `tailwindcss`                     |
+| merging changes between machines    | `tinybase`                        |
+| CSS animations                      | `tw-animate-css`                  |
+| checking outside data               | `zod`                             |
 
 TypeScript stays on 6.0 until typescript-eslint supports 7.
+
+The list is saved with a plain SQLite statement instead of TinyBase's persister. The persister hands errors to a callback, and a save that fails must reach the person who made the change.
 
 ## one-home
 
@@ -59,7 +82,7 @@ Left out on purpose: everything under "Non-goals" in the design, a dim slider fo
 
 ## check-at-edges
 
-Outside data enters at five places, each checked there by a schema: requests from the page, sync messages from other machines, uploaded or downloaded images, environment variables, and the stored database on start.
+Environment variables are read by `server/config.ts` only. Outside data enters at five places, each checked there by a schema: requests from the page, sync messages from other machines, uploaded or downloaded images, environment variables, and the stored database on start.
 
 Expected failures: wrong password, wrong or removed API key, another machine unreachable, an image that is not one or is too large, a background URL that does not answer, invalid form input. Anything else is a bug and fails loudly.
 
@@ -106,6 +129,13 @@ Every gate from the list is on. All run on commit and in CI.
 
 **Hooks.** The machine this started on has a global `core.hooksPath`. This repository sets its own to `.githooks`, for itself only, as its owner allowed. Each hook in `.githooks` first runs the global hook of the same name, so commit messages are still cut to their subject line. A new kind of global hook needs a file of the same name in `.githooks`.
 
+**Only in CI, and by hand after each slice:** the build and the browser tests. They need a built page and several seconds, and a slow commit hook gets bypassed.
+
 ## Not built yet
 
-Everything in the design. Slices are removed from here as they are built.
+- Scopes: create, rename, reorder, delete, default, switcher in the top bar, one address per scope
+- Settings
+- Views by server and category, grid and list, dragging
+- Icons: picker and uploads
+- Themes, fonts and background
+- Sync between machines
