@@ -1,0 +1,29 @@
+/* Tokyo Night: imported theme.
+   Source: Tokyo Night by enkia (MIT), https://github.com/enkia/tokyo-night-vscode-theme
+   Plain HSL triplets, edit freely. */
+[data-theme="tokyo-night"] {
+  --background: 235 19% 13%;
+  --foreground: 229 73% 86%;
+  --card: 229 26% 16%;
+  --card-foreground: 229 73% 86%;
+  --popover: 229 26% 16%;
+  --popover-foreground: 229 73% 86%;
+  --primary: 221 89% 72%;
+  --primary-foreground: 240 15% 10%;
+  --secondary: 228 23% 21%;
+  --secondary-foreground: 229 73% 86%;
+  --muted: 228 23% 21%;
+  --muted-foreground: 227 35% 71%;
+  --accent: 230 24% 24%;
+  --accent-foreground: 229 73% 86%;
+  --border: 229 24% 31%;
+  --input: 228 23% 49%;
+  --ring: 221 89% 72%;
+  /* Tokyo Night red (#f7768e family): the global red is ~3.3:1 on the card. Dark text on it. */
+  --destructive: 349 89% 72%;
+  --destructive-foreground: 235 19% 10%;
+  --sidebar: 240 15% 10%;
+  --sidebar-foreground: 229 73% 86%;
+  --sidebar-border: 228 23% 21%;
+  --sidebar-accent: 229 26% 16%;
+}

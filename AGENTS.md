@@ -14,6 +14,9 @@ After each slice of work, review it against the rules before committing: use the
 
 When something dormant in `record.yml` gets its subject (a first screen, a first route, a second feature), wake it and set up its gate.
 
-Area docs are in `docs/areas/`. List each here with one line on what it covers, and read it before changing those files. There are none yet.
+Area docs are in `docs/areas/`. List each here with one line on what it covers, and read it before changing those files.
+
+- `docs/areas/links.md`: links, scopes, categories, order, icons and how they are stored
+- `docs/areas/look.md`: theme, font and background of one machine
 
 Commit gates are not to be bypassed or loosened without the user's say.

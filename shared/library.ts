@@ -2,7 +2,7 @@ import { z } from "zod";
 import { iconName } from "./icons.ts";
 
 /** A web address. Without http:// or https://, http:// is added. */
-const webAddress = z
+export const webAddress = z
   .string()
   .trim()
   .min(1, "Enter an address")

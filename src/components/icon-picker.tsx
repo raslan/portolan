@@ -1,7 +1,7 @@
-import { UploadIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { FoundIcon, IconSearchResult } from "@shared/icons.ts";
 import { iconUrl } from "@/components/link-icon";
+import { Notice } from "@/components/notice";
 import { Problem } from "@/components/problem";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { UploadButton } from "@/components/upload-button";
 import { useIconSearch, useUploadIcon } from "@/hooks/use-icons";
 
 interface IconPickerProps {
@@ -24,6 +25,7 @@ interface IconPickerProps {
 export function IconPicker({ search: firstSearch, onPick, onClose }: IconPickerProps) {
   const [search, setSearch] = useState(firstSearch);
   const found = useIconSearch(search);
+  const upload = useUploadIcon();
 
   return (
     <Dialog open onOpenChange={onClose}>
@@ -46,10 +48,16 @@ export function IconPicker({ search: firstSearch, onPick, onClose }: IconPickerP
               setSearch(event.target.value);
             }}
           />
-          <UploadButton onUploaded={onPick} />
+          <UploadButton
+            label="Upload an icon"
+            disabled={upload.isPending}
+            onFile={(file) => {
+              upload.mutate(file, { onSuccess: onPick });
+            }}
+          />
         </div>
         <div className="grid h-96 grid-cols-1 content-start gap-1 overflow-y-auto">
-          <Problem of={[found]} />
+          <Problem of={[upload, found]} />
           {found.data?.icons.map((icon) => (
             <FoundIconRow key={icon.name} icon={icon} onPick={onPick} />
           ))}
@@ -87,44 +95,17 @@ function FoundIconRow({ icon, onPick }: { icon: FoundIcon; onPick: IconPickerPro
 
 /** Says when nothing was found, or when there is more than the list shows. */
 function SearchSummary({ total, icons }: IconSearchResult) {
-  if (total === icons.length && total > 0) return null;
+  if (total === 0) {
+    return (
+      <Notice compact title="No icon has this name">
+        <p className="text-sm text-muted-foreground">Try a shorter one, or upload your own.</p>
+      </Notice>
+    );
+  }
+  if (total === icons.length) return null;
   return (
     <p className="py-4 text-center text-sm text-muted-foreground">
-      {total === 0
-        ? "No icon has this name. Try a shorter one, or upload your own."
-        : `${total - icons.length} more. Type more of the name to narrow it down.`}
+      {total - icons.length} more. Type more of the name to narrow it down.
     </p>
-  );
-}
-
-function UploadButton({ onUploaded }: { onUploaded: (icon: string) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  const upload = useUploadIcon();
-  return (
-    <div className="grid gap-1">
-      <Input
-        ref={input}
-        type="file"
-        aria-label="Upload an icon"
-        accept="image/*"
-        className="sr-only"
-        tabIndex={-1}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) upload.mutate(file, { onSuccess: onUploaded });
-        }}
-      />
-      <Button
-        variant="outline"
-        disabled={upload.isPending}
-        onClick={() => {
-          input.current?.click();
-        }}
-      >
-        <UploadIcon />
-        Upload
-      </Button>
-      <Problem of={[upload]} />
-    </div>
   );
 }

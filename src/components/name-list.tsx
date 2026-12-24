@@ -3,6 +3,7 @@ import type { Named, NamedList } from "@shared/library.ts";
 import { DeleteButton } from "@/components/delete-button";
 import { NameForm } from "@/components/name-form";
 import { Problem } from "@/components/problem";
+import { SettingsSection } from "@/components/settings-section";
 import { DragArea, SortableItem } from "@/components/sortable";
 import { Button } from "@/components/ui/button";
 import { useAddName, useMoveName, useRemoveName, useRename } from "@/hooks/use-page";
@@ -26,9 +27,7 @@ export function NameList({ list, title, description, items, addLabel, ...row }: 
   const add = useAddName(list);
   const move = useMoveName(list);
   return (
-    <section className="grid gap-3">
-      <h3 className="font-medium">{title}</h3>
-      <p className="text-sm text-muted-foreground">{description}</p>
+    <SettingsSection title={title} description={description}>
       <DragArea
         arrangement={{ [list]: items.map((item) => item.id) }}
         onDrop={({ id, index }, done) => {
@@ -60,7 +59,7 @@ export function NameList({ list, title, description, items, addLabel, ...row }: 
           Add
         </Button>
       </NameForm>
-    </section>
+    </SettingsSection>
   );
 }
 

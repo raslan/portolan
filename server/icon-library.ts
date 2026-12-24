@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import type { FoundIcon, IconSearchResult } from "../shared/icons.ts";
+import { type FoundIcon, iconReference, type IconSearchResult } from "../shared/icons.ts";
 
 const MOST_RESULTS = 40;
 
@@ -10,7 +10,7 @@ const available = z.enum(["Yes", "No"]);
 const index = z.array(
   z.object({
     Name: z.string(),
-    Reference: z.string(),
+    Reference: iconReference,
     Light: available,
     Dark: available,
     Tags: z.string(),
@@ -44,7 +44,9 @@ export function createIconLibrary(icons: IconIndex): IconLibrary {
       const words = search.split(/\s+/);
       const matches = entries
         .filter((entry) => words.every((word) => entry.text.includes(word)))
-        .sort((a, b) => rank(a.name, search) - rank(b.name, search) || compare(a.name, b.name));
+        .sort(
+          (a, b) => rank(a.name, search) - rank(b.name, search) || a.name.localeCompare(b.name),
+        );
       return {
         total: matches.length,
         icons: matches.slice(0, MOST_RESULTS).map(({ icon }) => describe(icon)),
@@ -57,10 +59,6 @@ export function createIconLibrary(icons: IconIndex): IconLibrary {
 function rank(name: string, search: string): number {
   if (name === search) return 0;
   return name.startsWith(search) ? 1 : 2;
-}
-
-function compare(a: string, b: string): number {
-  return a < b ? -1 : 1;
 }
 
 function describe({ Name, Reference, Light, Dark }: IconIndex[number]): FoundIcon {

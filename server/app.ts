@@ -1,11 +1,13 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { NAMED_LISTS } from "../shared/library.ts";
+import type { Appearance } from "./appearance.ts";
 import type { IconLibrary } from "./icon-library.ts";
 import type { Library } from "./library.ts";
 import type { Login } from "./login.ts";
+import { appearanceRoutes, backgroundRoute, indexRoute } from "./routes/appearance.ts";
 import { respondToError } from "./routes/failures.ts";
-import { builtAssets, builtPage, libraryIcons } from "./routes/files.ts";
+import { builtAssets, builtFiles, libraryIcons } from "./routes/files.ts";
 import { iconRoutes, uploadedIconRoute } from "./routes/icons.ts";
 import { linkRoutes } from "./routes/links.ts";
 import { defaultScopeRoute, namedListRoutes } from "./routes/named-lists.ts";
@@ -19,9 +21,13 @@ export interface AppParts {
   login: Login;
   icons: IconLibrary;
   uploads: Uploads;
+  appearance: Appearance;
+  /** The built index.html. */
+  html: string;
 }
 
-export function createApp({ library, login, icons, uploads }: AppParts): Hono {
+export function createApp(parts: AppParts): Hono {
+  const { library, login, icons, uploads, appearance, html } = parts;
   const app = new Hono();
   app.onError(respondToError);
 
@@ -36,11 +42,14 @@ export function createApp({ library, login, icons, uploads }: AppParts): Hono {
   app.route("/api/default-scope", defaultScopeRoute(library.defaultScope));
   app.route("/api/servers", serverRoutes(library.servers));
   app.route("/api/icons", iconRoutes(icons, uploads));
+  app.route("/api/appearance", appearanceRoutes(appearance));
   for (const list of NAMED_LISTS) app.route(`/api/${list}`, namedListRoutes(library[list]));
 
   app.route("/icons/uploads", uploadedIconRoute(uploads));
   app.use("/icons/library/*", libraryIcons("/icons/library"));
+  app.route("/backgrounds", backgroundRoute(appearance));
+  app.route("/", indexRoute(html, appearance));
   app.use("/assets/*", builtAssets());
-  app.use("*", builtPage());
+  app.use("*", builtFiles());
   return app;
 }

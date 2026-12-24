@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import type { Failure } from "../../shared/library.ts";
 import {
   NameTaken,
+  NoPictureThere,
   NotAnImage,
   NotFound,
   NotLoggedIn,
@@ -17,6 +18,7 @@ const STATUS = new Map<new (message: string) => Refusal, 400 | 401 | 404 | 409 |
   [NotFound, 404],
   [NameTaken, 409],
   [NotAnImage, 400],
+  [NoPictureThere, 400],
   [TooLarge, 413],
   [NotLoggedIn, 401],
   [WrongPassword, 401],

@@ -5,5 +5,5 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
-  server: { proxy: { "^/(api|icons)/": "http://localhost:8420" } },
+  server: { proxy: { "^/(api|icons|backgrounds)/": "http://localhost:8420" } },
 });

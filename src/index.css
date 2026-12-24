@@ -41,7 +41,7 @@
   --color-popover-foreground: hsl(var(--popover-foreground));
 
   --font-sans:
-    "Geist Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    var(--page-font), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
   --font-mono:
     "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
@@ -124,6 +124,23 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+
+  /* The background picture, under a layer of the theme's own background so names stay readable.
+     A fixed element instead of background-attachment, which iOS does not support. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--px-bg-base) 70%, transparent),
+        color-mix(in srgb, var(--px-bg-base) 70%, transparent)
+      ),
+      var(--page-image);
+    background-position: center;
+    background-size: cover;
   }
 
   /* Tailwind v4 preflight leaves buttons with the default arrow cursor. */

@@ -37,4 +37,4 @@ commit-gates:
 current-docs:
   version: 1
   level: error
-  dormant: true # wakes with the second feature
+  dormant: false

@@ -1,5 +1,6 @@
 import type { Named } from "@shared/library.ts";
 import { NameForm } from "@/components/name-form";
+import { SettingsSection } from "@/components/settings-section";
 import { useRenameServer } from "@/hooks/use-page";
 
 interface ServerSettingsProps {
@@ -10,11 +11,10 @@ interface ServerSettingsProps {
 /** Settings for the machines that run this page. */
 export function ServerSettings({ servers, thisServer }: ServerSettingsProps) {
   return (
-    <section className="grid gap-3">
-      <h3 className="font-medium">Servers</h3>
-      <p className="text-sm text-muted-foreground">
-        The machines that run this page. A link can belong to one of them.
-      </p>
+    <SettingsSection
+      title="Servers"
+      description="The machines that run this page. A link can belong to one of them."
+    >
       <ul className="grid gap-2">
         {servers.map((server) => (
           <li key={server.id}>
@@ -22,7 +22,7 @@ export function ServerSettings({ servers, thisServer }: ServerSettingsProps) {
           </li>
         ))}
       </ul>
-    </section>
+    </SettingsSection>
   );
 }
 

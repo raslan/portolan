@@ -1,0 +1,16 @@
+/* Each font by its id in fonts.ts. It also works on a single element, for previews. */
+[data-font="geist"] {
+  --page-font: "Geist Variable";
+}
+[data-font="inter"] {
+  --page-font: "Inter Variable";
+}
+[data-font="figtree"] {
+  --page-font: "Figtree Variable";
+}
+[data-font="atkinson"] {
+  --page-font: "Atkinson Hyperlegible Next Variable";
+}
+[data-font="jetbrains-mono"] {
+  --page-font: "JetBrains Mono Variable";
+}

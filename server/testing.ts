@@ -1,11 +1,14 @@
+import { readFileSync } from "node:fs";
 import type { LinkInput } from "../shared/library.ts";
 import { createApp } from "./app.ts";
+import { createAppearance } from "./appearance.ts";
 import { createIconLibrary } from "./icon-library.ts";
 import { createLibrary } from "./library.ts";
 import { createLogin } from "./login.ts";
 import { openDatabase } from "./storage/database.ts";
 import { openImages } from "./storage/image-store.ts";
 import { openLibrary } from "./storage/library-store.ts";
+import { openSettings } from "./storage/settings.ts";
 import { createUploads } from "./uploads.ts";
 
 export const PASSWORD = "correct horse";
@@ -24,11 +27,15 @@ export function testLibrary() {
 /** A whole server in memory. */
 export function testMachine(secret = "test-secret") {
   const library = testLibrary();
+  const database = openDatabase(":memory:");
+  const images = openImages(database);
   const app = createApp({
     library,
     login: createLogin(PASSWORD, secret),
     icons: createIconLibrary([]),
-    uploads: createUploads(openImages(openDatabase(":memory:"))),
+    uploads: createUploads(images),
+    appearance: createAppearance(openSettings(database), images),
+    html: readFileSync("index.html", "utf8"),
   });
 
   let cookie = "";

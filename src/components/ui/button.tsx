@@ -11,6 +11,8 @@ const buttonVariants = cva(
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline: "border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
         ghost: "hover:bg-accent hover:text-accent-foreground",
+        theme:
+          "border bg-background text-foreground hover:border-ring aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary",
         shelf:
           "group/link rounded-2xl font-normal text-foreground hover:bg-card data-[marked=true]:bg-card data-[marked=true]:ring-1 data-[marked=true]:ring-ring",
       },
@@ -20,6 +22,7 @@ const buttonVariants = cva(
         handle: "h-10 w-6 cursor-grab touch-none rounded-lg text-muted-foreground",
         chip: "h-7 rounded-full px-3 text-xs aria-pressed:border-primary aria-pressed:text-foreground",
         picture: "size-12 rounded-lg",
+        card: "h-12 min-w-0 justify-start gap-2.5 rounded-lg px-3",
         grid: "w-full flex-col gap-3 px-1 pt-4 pb-3 text-center",
         list: "w-full justify-start gap-3.5 rounded-lg px-2.5 py-2",
       },

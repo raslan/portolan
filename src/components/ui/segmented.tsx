@@ -1,6 +1,11 @@
 import { ToggleGroup } from "radix-ui";
 import { cn } from "@/lib/utils";
 
+/** The look of a row of choices, shared with the tabs. */
+const segmentedList = "flex h-10 overflow-x-auto rounded-lg border bg-card p-1";
+const segmentedItem =
+  "inline-flex flex-1 items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=on]:bg-accent data-[state=on]:text-accent-foreground [&_svg]:size-4";
+
 interface SegmentedProps<Value extends string> {
   /** What is being chosen, for screen readers. */
   label: string;
@@ -28,14 +33,10 @@ function Segmented<Value extends string>({
         const option = options.find((candidate) => candidate.value === next);
         if (option) onChange(option.value);
       }}
-      className={cn("flex h-10 overflow-x-auto rounded-lg border bg-card p-1", className)}
+      className={cn(segmentedList, className)}
     >
       {options.map((option) => (
-        <ToggleGroup.Item
-          key={option.value}
-          value={option.value}
-          className="inline-flex flex-1 items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=on]:bg-accent data-[state=on]:text-accent-foreground [&_svg]:size-4"
-        >
+        <ToggleGroup.Item key={option.value} value={option.value} className={segmentedItem}>
           {option.label}
         </ToggleGroup.Item>
       ))}
@@ -43,4 +44,4 @@ function Segmented<Value extends string>({
   );
 }
 
-export { Segmented };
+export { Segmented, segmentedItem, segmentedList };
