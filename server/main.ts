@@ -13,6 +13,8 @@ import { openDatabase } from "./storage/database.ts";
 import { openImages } from "./storage/image-store.ts";
 import { openLibrary } from "./storage/library-store.ts";
 import { openSettings } from "./storage/settings.ts";
+import { createJoining } from "./sync/joining.ts";
+import { createSync, keepSyncing } from "./sync/sync.ts";
 import { createUploads } from "./uploads.ts";
 
 function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
@@ -22,20 +24,28 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   const machineId = settings.getOrCreate("machine-id", randomUUID);
   const secret = settings.getOrCreate("session-secret", () => randomBytes(32).toString("hex"));
 
+  const store = openLibrary(database, machineId);
+  const library = createLibrary(store, machineId);
+  const uploads = createUploads(images);
+  const sync = createSync(store, library, uploads);
   const app = createApp({
-    library: createLibrary(openLibrary(database, machineId), machineId),
+    library,
     login: createLogin(ADMIN_PASSWORD, secret),
     icons: openIconLibrary(),
-    uploads: createUploads(images),
+    uploads,
     appearance: createAppearance(settings, images),
+    joining: createJoining(store, library),
+    sync,
     html: readFileSync(join(BUILT_PAGE, "index.html"), "utf8"),
   });
   const server = serve({ fetch: app.fetch, port: PORT }, () => {
     console.log(`Start page is running on port ${PORT}`);
   });
+  const stopSync = keepSyncing(store, sync);
 
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.once(signal, () => {
+      stopSync();
       server.close(() => {
         database.close();
       });

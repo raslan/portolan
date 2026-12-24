@@ -1,26 +1,37 @@
-import { createMergeableStore } from "tinybase/mergeable-store";
+import { createMergeableStore, type MergeableStore } from "tinybase/mergeable-store";
 import type { z } from "zod";
 import { syncedTables } from "../../shared/library.ts";
 import type { Database } from "./database.ts";
-import { parseMergeableContent } from "./mergeable-content.ts";
+import { type LibraryContent, libraryContent } from "./mergeable-content.ts";
 
 type TableName = keyof typeof syncedTables;
-type Cells<Name extends TableName> = z.infer<(typeof syncedTables)[Name]> & { order: string };
-/** New values for some cells of a row, which is created if needed. Deleting is for good. */
+type Cells<Name extends TableName> = z.infer<(typeof syncedTables)[Name]> & {
+  order: string;
+  deleted: boolean;
+};
+/** New values for some cells of a row, which is created if needed. */
 export type Change = {
-  [Name in TableName]: {
-    table: Name;
-    id: string;
-    cells: Partial<Cells<Name>> | { deleted: true };
-  };
+  [Name in TableName]: { table: Name; id: string; cells: Partial<Cells<Name>> };
 }[TableName];
-type Row<Name extends TableName> = Cells<Name> & { id: string };
+type Row<Name extends TableName> = Omit<Cells<Name>, "deleted"> & { id: string };
 
 export interface LibraryStore {
   /** The rows that are not deleted, in display order. */
   rows<Name extends TableName>(table: Name): Row<Name>[];
+  /** Whether the row was deleted, here or on another machine. */
+  wasDeleted(table: TableName, id: string): boolean;
   /** Makes the changes together, and saves before returning. */
   save(changes: Change[]): void;
+  /** Everything, in the form another machine can merge. */
+  content(): LibraryContent;
+  /** Takes over whatever is newer in the content of another machine. */
+  merge(content: LibraryContent): void;
+  /** Gives up everything for this content plus some changes. */
+  replace(content: LibraryContent, changes: Change[]): void;
+  /** Starts a history of its own with the rows to keep. Old changes no longer count. */
+  startOver(keep: (table: TableName, id: string) => boolean): void;
+  /** Runs the listener after something changed here, whether by hand or by merging. */
+  onChange(listener: () => void): void;
 }
 
 /** What TinyBase needs to know: every cell is text, except the mark for deleted rows. */
@@ -34,36 +45,73 @@ const tinybaseSchema = Object.fromEntries(
 
 /** Opens the list of links kept in `database`. `machineId` must differ between machines. */
 export function openLibrary(database: Database, machineId: string): LibraryStore {
-  const store = createMergeableStore(machineId).setTablesSchema(tinybaseSchema);
+  const listeners: (() => void)[] = [];
+  let store = createStore(machineId, readSaved(database));
 
-  const saved = database.prepare("SELECT content FROM documents WHERE name = 'library'").get();
-  if (saved) store.setMergeableContent(parseMergeableContent(String(saved["content"])));
-
-  function persist(): void {
+  /** Stores the list and tells the listeners. Without a new one, the current list has changed. */
+  function persist(changed: MergeableStore = store): void {
     database
-      .prepare(
-        "INSERT INTO documents VALUES ('library', ?) ON CONFLICT DO UPDATE SET content = excluded.content",
-      )
-      .run(JSON.stringify(store.getMergeableContent()));
+      .prepare("INSERT OR REPLACE INTO documents VALUES ('library', ?)")
+      .run(JSON.stringify(changed.getMergeableContent()));
+    store = changed;
+    for (const listener of listeners) listener();
+  }
+  function replaceWith(content: LibraryContent | undefined, changes: Change[]): void {
+    persist(apply(createStore(machineId, content), changes));
+  }
+  function rows<Name extends TableName>(table: Name): Row<Name>[] {
+    return Object.entries(store.getTable(table))
+      .filter(([, cells]) => !cells["deleted"])
+      .map(([id, cells]) => ({ ...cells, id }) as { id: string; order: string })
+      .sort(byOrder) as Row<Name>[];
   }
 
   return {
-    rows<Name extends TableName>(table: Name) {
-      return Object.entries(store.getTable(table))
-        .filter(([, cells]) => !cells["deleted"])
-        .map(([id, cells]) => ({ ...cells, id }) as { id: string; order: string })
-        .sort(byOrder) as Row<Name>[];
-    },
-    // Rows are never dropped: a machine that was away needs the mark to delete its own copy.
+    rows,
+    wasDeleted: (table, id) => store.getCell(table, id, "deleted") === true,
     save(changes) {
-      store.transaction(() => {
-        for (const { table, id, cells } of changes) {
-          store.setPartialRow(table, id, cells);
-        }
-      });
+      apply(store, changes);
       persist();
     },
+    content: () => libraryContent.parse(store.getMergeableContent()),
+    merge(content) {
+      const before = String(store.getMergeableContentHashes());
+      store.applyMergeableChanges(content);
+      if (String(store.getMergeableContentHashes()) !== before) persist();
+    },
+    replace: replaceWith,
+    startOver(keep) {
+      const tables = Object.keys(syncedTables) as TableName[];
+      const kept = tables.flatMap((table) =>
+        rows(table)
+          .filter((row) => keep(table, row.id))
+          .map(({ id, ...cells }) => ({ table, id, cells })),
+      );
+      replaceWith(undefined, kept);
+    },
+    onChange(listener) {
+      listeners.push(listener);
+    },
   };
+}
+
+function createStore(machineId: string, content: LibraryContent | undefined): MergeableStore {
+  const store = createMergeableStore(machineId).setTablesSchema(tinybaseSchema);
+  return content ? store.setMergeableContent(content) : store;
+}
+
+/** The list this machine had when it stopped, if any. Throws if it is damaged. */
+function readSaved(database: Database): LibraryContent | undefined {
+  const saved = database.prepare("SELECT content FROM documents WHERE name = 'library'").get();
+  return saved && libraryContent.parse(JSON.parse(String(saved["content"])));
+}
+
+// Rows are never dropped: a machine that was away needs the mark to delete its own copy.
+function apply(store: MergeableStore, changes: Change[]): MergeableStore {
+  store.transaction(() => {
+    for (const { table, id, cells } of changes) store.setPartialRow(table, id, cells);
+  });
+  return store;
 }
 
 function byOrder(a: { order: string; id: string }, b: { order: string; id: string }): number {

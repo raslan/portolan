@@ -1,8 +1,11 @@
-import { createServer } from "node:http";
 import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import sharp from "sharp";
 import { expect, test } from "vitest";
 import { savedBackground } from "../shared/appearance.ts";
+import { uploadedIcon } from "../shared/icons.ts";
+import { failure } from "../shared/library.ts";
 import { testMachine } from "./testing.ts";
 
 const picture = async (width: number) =>
@@ -23,11 +26,32 @@ async function loggedIn() {
 async function withAnswer(body: Uint8Array | string, use: (url: string) => Promise<void>) {
   const server = createServer((_request, response) => response.end(body)).listen(0);
   await once(server, "listening");
-  const address = server.address();
-  if (address === null || typeof address === "string") throw new Error("No port");
-  await use(`http://localhost:${address.port}/picture`);
+  await use(`http://localhost:${(server.address() as AddressInfo).port}/picture`);
   server.close();
 }
+
+test("an uploaded SVG icon cannot be reached as a background, without its safety headers", async () => {
+  const { send } = await loggedIn();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><script/></svg>`;
+  const response = await send("POST", "/api/icons", new Uint8Array(Buffer.from(svg)));
+  const { icon } = uploadedIcon.parse(await response.json());
+  expect((await send("GET", `/icons/${icon}`)).status).toBe(200);
+  expect((await send("GET", icon.replace("uploads", "/backgrounds"))).status).toBe(404);
+});
+
+test("a download that stops halfway is reported as an address that does not answer", async () => {
+  const { send } = await loggedIn();
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "Content-Length": "1000" });
+    response.write("only a part", () => response.destroy());
+  }).listen(0);
+  await once(server, "listening");
+  const url = `http://localhost:${(server.address() as AddressInfo).port}/`;
+  const answer = await send("PUT", "/api/appearance/background", { url });
+  expect(answer.status).toBe(400);
+  expect(failure.parse(await answer.json()).message).toBe("This address does not answer.");
+  server.close();
+});
 
 test("the page arrives with the saved theme and font, and is not cached", async () => {
   const { send, page } = await loggedIn();

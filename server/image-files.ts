@@ -22,6 +22,11 @@ function icon(content: Bytes, type: UploadType): Image {
   return { name: `${hash(content)}.${type}`, content };
 }
 
+/** Whether an icon has the content its name promises. */
+export function isNamedAfter({ name, content }: Image): boolean {
+  return name.startsWith(`${hash(content)}.`);
+}
+
 /** Turns a picture into a background that fits a large screen. */
 export async function prepareBackground(picture: Bytes): Promise<Image> {
   return decode(picture, async (image) => {

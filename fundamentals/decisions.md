@@ -4,16 +4,17 @@ The agreed behaviour is in `docs/superpowers/specs/2026-12-24-start-page-design.
 
 ## thin-edges
 
-| Folder               | Holds                                                     | May import                   |
-| -------------------- | --------------------------------------------------------- | ---------------------------- |
-| `src/components/`    | what is seen, given prepared data                         | hooks, `src/lib/`, `shared/` |
-| `src/components/ui/` | shadcn components                                         | `src/lib/`                   |
-| `src/hooks/`         | fetching, state, and what components can do               | `src/api/`, `src/lib/`       |
-| `src/api/`           | the only place that calls the server                      | `shared/`                    |
-| `server/routes/`     | parse, call one function, map the result                  | the server's modules         |
-| `server/storage/`    | the only place that opens the database                    | `shared/`                    |
-| `server/` otherwise  | rules: links, sync, joining, login, images                | `server/storage/`, `shared/` |
-| `shared/`            | schemas and pure rules that both the page and server need | nothing of ours              |
+| Folder               | Holds                                                     | May import                                  |
+| -------------------- | --------------------------------------------------------- | ------------------------------------------- |
+| `src/components/`    | what is seen, given prepared data                         | hooks, `src/lib/`, `src/themes/`, `shared/` |
+| `src/themes/`        | the lists of themes and fonts, and their styles           | font packages                               |
+| `src/components/ui/` | shadcn components                                         | `src/lib/`                                  |
+| `src/hooks/`         | fetching, state, and what components can do               | `src/api/`, `src/lib/`                      |
+| `src/api/`           | the only place that calls the server                      | `shared/`                                   |
+| `server/routes/`     | parse, call one function, map the result                  | the server's modules                        |
+| `server/storage/`    | the only place that opens the database                    | `shared/`                                   |
+| `server/` otherwise  | rules: links, sync, joining, login, images                | `server/storage/`, `shared/`                |
+| `shared/`            | schemas and pure rules that both the page and server need | nothing of ours                             |
 
 ## reuse-first
 
@@ -143,4 +144,4 @@ Every gate from the list is on. All run on commit and in CI.
 
 ## Not built yet
 
-- Sync between machines
+Nothing. Everything in the design is built.

@@ -16,7 +16,7 @@ export function LinkSettings({ page }: { page: PageData }) {
         description="A link can have its own address in each scope. The star marks the scope new visitors start with."
         items={page.scopes}
         addLabel="New scope"
-        consequence="Its addresses go from every link, and links use their main address."
+        consequence="Its addresses go from every link, and links use their main address. This can't be undone."
         extra={(scope) => (
           <Button
             type="button"
@@ -40,7 +40,7 @@ export function LinkSettings({ page }: { page: PageData }) {
         description="What your links are for."
         items={page.categories}
         addLabel="New category"
-        consequence="Its links stay, without a category."
+        consequence="Its links stay, without a category. This can't be undone."
       />
     </div>
   );

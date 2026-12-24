@@ -39,7 +39,9 @@ export function createAppearance(settings: Settings, images: ImageStore) {
     setBackgroundFrom: async (url: string) =>
       setBackground(await download(url, LARGEST_BACKGROUND)),
     removeBackground: () => useBackground(""),
-    readBackground: (name: string): Image | undefined => images.read(name),
+    /** The background in use. Uploaded icons are kept with it and need headers of their own. */
+    readBackground: (name: string): Image | undefined =>
+      name === settings.get("background") ? images.read(name) : undefined,
 
     /** Writes the chosen look into index.html, so the first paint is already right. */
     stamp(html: string): string {

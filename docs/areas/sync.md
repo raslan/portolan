@@ -1,0 +1,21 @@
+# Sync
+
+Read before touching: `shared/servers.ts`, `server/servers.ts`, `server/sync/`, `server/routes/sync.ts`, `server/routes/servers.ts`, `server/storage/library-store.ts`, `server/storage/mergeable-content.ts`, `src/api/servers.ts`, `src/hooks/use-servers.ts`, `src/components/server-settings.tsx`, `src/components/add-server.tsx`
+
+Every machine syncs with every other. There is no central one.
+
+**An exchange sends everything both ways.** The sender's whole list goes in the request and the other's whole list comes back. Lists are small, and this way a machine that was off needs no special treatment. It happens 100 ms after a change and every 30 seconds. A machine that learned something new passes it on, so news also travels around a broken connection.
+
+**The latest edit of a field wins, by the clock of the machine that made it.** TinyBase also counts changes, so a clock that runs behind does no harm. A clock that runs far ahead wins until it is corrected.
+
+**The list of servers, with their keys, is in the same document as the links.** That is how every machine learns about a new one. `/api/page` picks out ids and names only. A key may reach the browser in one case: this machine's own, in the settings of someone who is logged in.
+
+**A request carries the key of the machine that is called, and the id of the machine that calls.** The key alone would let a removed machine keep syncing, because it still knows all keys. This stops a machine that behaves. Someone who controls a removed machine can pretend to be another one until the keys are renewed on the machines that stay.
+
+**A removed machine starts a new history when it hears about it** (status 410). It must not mark the others as deleted in the old one. A machine that has not heard of the removal would merge that and throw out the whole group. For the same reason, it answers its former group with "not in the list" (401) and never with 410.
+
+**Two machines are joined by replacing, never by merging.** The newcomer takes the group's list in a single write, after the whole list has arrived, so a join that fails changes nothing. The owner agrees to lose a number of links. If the newcomer has more by then, it asks again.
+
+**Before a join, the other machine calls back.** An address such as `localhost` works in the browser of the owner but not from another machine, and syncing would fail in one direction only.
+
+**Uploaded icons are fetched from the other machine after an exchange**, and kept only if their content matches their name.

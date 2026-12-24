@@ -23,8 +23,8 @@ export const syncedTables = {
   links: z.object({ ...linkBasics, server: id, category: id }),
   scopes: z.object(namedCells),
   categories: z.object(namedCells),
-  /** The machines that run this page. A row's id is the machine's own id. */
-  servers: z.object(namedCells),
+  /** The machines that run this page. A row's id is the machine's own id. The key is secret. */
+  servers: z.object({ ...namedCells, address: z.string(), key: z.string() }),
   /** The address of a link in one scope, when it differs from the main one. Empty means none. */
   addresses: z.object({ link: id, scope: id, url: z.string() }),
   /** Single choices, such as the default scope. The row's id says which. */
@@ -80,6 +80,8 @@ export const pageData = z.object({
 export const failure = z.object({
   message: z.string(),
   fields: z.record(z.string(), z.string()).optional(),
+  /** The links that would be lost. The request can be repeated with permission to lose them. */
+  replaces: z.object({ server: z.string(), links: z.number() }).optional(),
 });
 
 export type LinkInput = z.infer<typeof linkInput>;

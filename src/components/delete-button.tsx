@@ -11,27 +11,36 @@ import {
 import { Button } from "@/components/ui/button";
 
 interface DeleteButtonProps {
+  /** What the button does, such as "Delete". */
+  action?: string;
   name: string;
-  /** What else happens, said before the owner confirms. */
+  /** What happens, said before the owner confirms. */
   consequence: string;
   onDelete: () => void;
 }
 
-/** Asks before deleting, because a deletion reaches every machine and cannot be undone. */
-export function DeleteButton({ name, consequence, onDelete }: DeleteButtonProps) {
+/** Asks before deleting something, because a deletion reaches every machine. */
+export function DeleteButton({
+  action = "Delete",
+  name,
+  consequence,
+  onDelete,
+}: DeleteButtonProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${name}`}>
+        <Button type="button" variant="ghost" size="icon" aria-label={`${action} ${name}`}>
           <Trash2Icon />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
-        <AlertDialogDescription>{consequence} This can't be undone.</AlertDialogDescription>
+        <AlertDialogTitle>
+          {action} {name}?
+        </AlertDialogTitle>
+        <AlertDialogDescription>{consequence}</AlertDialogDescription>
         <div className="flex flex-wrap justify-end gap-2">
           <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction onClick={onDelete}>Delete</AlertDialogAction>
+          <AlertDialogAction onClick={onDelete}>{action}</AlertDialogAction>
         </div>
       </AlertDialogContent>
     </AlertDialog>

@@ -8,19 +8,17 @@ import type { LinkInput, LinkPlace, NamedList, PageData, Place } from "@shared/l
 import * as api from "@/api/client";
 import type { RequestFailed } from "@/api/request";
 
-const PAGE = ["page"];
-
 /** Everything the server knows that the page shows. Refreshes when the tab regains focus. */
 export function usePage() {
-  return useQuery<PageData, RequestFailed>({ queryKey: PAGE, queryFn: api.fetchPage });
+  return useQuery<PageData, RequestFailed>({ queryKey: ["page"], queryFn: api.fetchPage });
 }
 
-/** A change on the server. The page refreshes once it is done. */
+/** A change on the server. Everything shown refreshes once it is done. */
 export type Change<Input> = UseMutationResult<void, RequestFailed, Input>;
 
-function useChange<Input>(change: (input: Input) => Promise<void>): Change<Input> {
+export function useChange<Input>(change: (input: Input) => Promise<void>): Change<Input> {
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: PAGE });
+  const refresh = () => queryClient.invalidateQueries();
   return useMutation({
     mutationFn: change,
     onSuccess: refresh,
@@ -45,8 +43,6 @@ export const useMoveLink = () =>
 export const useAddName = (list: NamedList) => useChange((name: string) => api.addName(list, name));
 export const useRename = (list: NamedList, id: string) =>
   useChange((name: string) => api.rename(list, id, name));
-export const useRenameServer = (id: string) =>
-  useChange((name: string) => api.renameServer(id, name));
 export const useRemoveName = (list: NamedList) =>
   useChange((id: string) => api.removeName(list, id));
 export const useMoveName = (list: NamedList) =>

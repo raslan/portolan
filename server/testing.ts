@@ -9,6 +9,8 @@ import { openDatabase } from "./storage/database.ts";
 import { openImages } from "./storage/image-store.ts";
 import { openLibrary } from "./storage/library-store.ts";
 import { openSettings } from "./storage/settings.ts";
+import { createJoining } from "./sync/joining.ts";
+import { createSync } from "./sync/sync.ts";
 import { createUploads } from "./uploads.ts";
 
 export const PASSWORD = "correct horse";
@@ -24,17 +26,22 @@ export function testLibrary() {
   return createLibrary(openLibrary(openDatabase(":memory:"), "test-machine"), "test-machine");
 }
 
-/** A whole server in memory. */
-export function testMachine(secret = "test-secret") {
-  const library = testLibrary();
+/** A whole server in memory. `id` tells machines apart in tests with several. */
+export function testMachine(id = "test-machine") {
   const database = openDatabase(":memory:");
   const images = openImages(database);
+  const store = openLibrary(database, id);
+  const library = createLibrary(store, id);
+  const uploads = createUploads(images);
+  const sync = createSync(store, library, uploads);
   const app = createApp({
     library,
-    login: createLogin(PASSWORD, secret),
+    login: createLogin(PASSWORD, `secret of ${id}`),
     icons: createIconLibrary([]),
-    uploads: createUploads(images),
+    uploads,
     appearance: createAppearance(openSettings(database), images),
+    joining: createJoining(store, library),
+    sync,
     html: readFileSync("index.html", "utf8"),
   });
 
@@ -54,5 +61,5 @@ export function testMachine(secret = "test-secret") {
     return response;
   }
 
-  return { app, library, logIn, send };
+  return { app, database, library, logIn, send, sync };
 }

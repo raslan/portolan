@@ -1,6 +1,6 @@
 # Links
 
-Read before touching: `shared/library.ts`, `shared/icons.ts`, `server/library.ts`, `server/links.ts`, `server/named-lists.ts`, `server/default-scope.ts`, `server/order.ts`, `server/icon-library.ts`, `server/uploads.ts`, `server/storage/library-store.ts`, `src/components/shelf.tsx`, `src/components/sortable.tsx`, `src/lib/groups.ts`
+Read before touching: `shared/library.ts`, `shared/icons.ts`, `server/library.ts`, `server/links.ts`, `server/named-lists.ts`, `server/default-scope.ts`, `server/order.ts`, `server/icon-library.ts`, `server/uploads.ts`, `server/image-files.ts`, `server/routes/icons.ts`, `server/storage/library-store.ts`, `src/components/shelf.tsx`, `src/components/sortable.tsx`, `src/lib/groups.ts`
 
 Links, with their scopes, categories, order and icons.
 

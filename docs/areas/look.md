@@ -1,6 +1,6 @@
 # Look
 
-Read before touching: `shared/appearance.ts`, `server/appearance.ts`, `server/image-files.ts`, `server/download.ts`, `server/routes/appearance.ts`, `src/lib/look.ts`, `src/hooks/use-look.ts`, `src/components/look-settings.tsx`, `src/themes/`, `index.html`
+Read before touching: `shared/appearance.ts`, `server/appearance.ts`, `server/image-files.ts`, `server/download.ts`, `server/routes/appearance.ts`, `src/api/appearance.ts`, `src/lib/look.ts`, `src/hooks/use-look.ts`, `src/components/look-settings.tsx`, `src/themes/`, `src/index.css`, `index.html`
 
 Theme, font and background of one machine. None of it syncs, because each machine has its own look.
 
@@ -10,7 +10,9 @@ Theme, font and background of one machine. None of it syncs, because each machin
 
 **The page itself is never cached**, or a changed theme would show only after a hard reload.
 
-**A theme is one CSS file and one line in `registry.ts`; a font is one package, one block in `fonts.css` and one line in `fonts.ts`.** Theme and font blocks also work on a single element. The settings use that to preview each one.
+**The styles of a theme or font also work on a single element**, not only on the whole page. The settings use that to preview each one.
+
+**Only the background in use is served from `/backgrounds/`.** Uploaded icons are kept in the same table, and an SVG must not be reachable without the headers in `server/routes/icons.ts`.
 
 **The background is a fixed element, not `background-attachment: fixed`**, which iOS does not support. A layer of the theme's own background colour covers the picture so that names stay readable with any picture.
 

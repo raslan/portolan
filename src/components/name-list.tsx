@@ -1,7 +1,7 @@
 import { GripVerticalIcon, PlusIcon } from "lucide-react";
 import type { Named, NamedList } from "@shared/library.ts";
 import { DeleteButton } from "@/components/delete-button";
-import { NameForm } from "@/components/name-form";
+import { LineForm } from "@/components/line-form";
 import { Problem } from "@/components/problem";
 import { SettingsSection } from "@/components/settings-section";
 import { DragArea, SortableItem } from "@/components/sortable";
@@ -53,12 +53,12 @@ export function NameList({ list, title, description, items, addLabel, ...row }: 
         )}
       </DragArea>
       <Problem of={[move]} />
-      <NameForm label={addLabel} saving={add}>
+      <LineForm label={addLabel} field="name" saving={add}>
         <Button type="submit" variant="outline">
           <PlusIcon />
           Add
         </Button>
-      </NameForm>
+      </LineForm>
     </SettingsSection>
   );
 }
@@ -77,7 +77,7 @@ function NameRow({ list, item, handle, consequence, extra }: NameRowProps) {
         <GripVerticalIcon />
       </Button>
       <div className="flex-1">
-        <NameForm label={`Name of ${item.name}`} name={item.name} saving={rename}>
+        <LineForm label={`Name of ${item.name}`} field="name" value={item.name} saving={rename}>
           {extra?.(item)}
           <DeleteButton
             name={item.name}
@@ -86,7 +86,7 @@ function NameRow({ list, item, handle, consequence, extra }: NameRowProps) {
               remove.mutate(item.id);
             }}
           />
-        </NameForm>
+        </LineForm>
         <Problem of={[remove]} />
       </div>
     </>

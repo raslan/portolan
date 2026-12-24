@@ -53,10 +53,6 @@ export async function removeName(list: NamedList, id: string): Promise<void> {
   await request("DELETE", `/api/${list}/${id}`);
 }
 
-export async function renameServer(id: string, name: string): Promise<void> {
-  await request("PUT", `/api/servers/${id}`, { name });
-}
-
 export async function makeDefaultScope(id: string): Promise<void> {
   await request("PUT", "/api/default-scope", { id });
 }

@@ -52,7 +52,7 @@ export function LookSettings() {
               size="card"
               data-font={id}
               aria-pressed={id === font}
-              className="font-sans text-base aria-pressed:border-primary aria-pressed:text-foreground"
+              className="font-sans text-base"
               onClick={() => {
                 chooseFont(id);
               }}

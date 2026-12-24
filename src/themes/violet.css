@@ -1,7 +1,4 @@
-/* Violet / Deep Space. `:root` is kept as a last-resort fallback if data-theme is ever
-   unset on <html>; :where() zeroes its specificity so any other theme block wins regardless
-   of file order. */
-:where(:root),
+/* Violet / Deep Space. */
 [data-theme="violet"] {
   --background: 258 62% 5%;
   --foreground: 263 60% 93%;
@@ -24,10 +21,7 @@
   --sidebar-foreground: 263 60% 93%;
   --sidebar-border: 258 45% 18%;
   --sidebar-accent: 258 45% 11%;
-}
 
-/* Kept out of the fallback rule above so they can't leak onto other themes' :root. */
-[data-theme="violet"] {
   /* Overrides: the derivation is >3/255 off the original hand-tuned look. */
   --px-accent: #a78bfa; /* the --primary triplet is a different violet */
   --px-accent-secondary: #7c3aed; /* a saturated violet, not a darker accent */

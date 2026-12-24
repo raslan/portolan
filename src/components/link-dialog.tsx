@@ -58,7 +58,7 @@ function DeleteLink({ link, onDeleted }: { link: Link; onDeleted: () => void }) 
     <div className="mr-auto flex flex-wrap items-center gap-2">
       <DeleteButton
         name={link.name}
-        consequence="It disappears from every machine."
+        consequence="It disappears from every server. This can't be undone."
         onDelete={() => {
           remove.mutate(link.id, { onSuccess: onDeleted });
         }}

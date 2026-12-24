@@ -39,7 +39,7 @@ export function SettingsDialog({ page, onClose }: SettingsDialogProps) {
             <LinkSettings page={page} />
           </TabsContent>
           <TabsContent value="servers">
-            <ServerSettings servers={page.servers} thisServer={page.thisServer} />
+            <ServerSettings thisServer={page.thisServer} />
           </TabsContent>
           <TabsContent value="look">
             <LookSettings />

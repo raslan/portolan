@@ -18,5 +18,6 @@ Area docs are in `docs/areas/`. List each here with one line on what it covers, 
 
 - `docs/areas/links.md`: links, scopes, categories, order, icons and how they are stored
 - `docs/areas/look.md`: theme, font and background of one machine
+- `docs/areas/sync.md`: the servers, joining and leaving, and how they stay the same
 
 Commit gates are not to be bypassed or loosened without the user's say.

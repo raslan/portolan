@@ -4,10 +4,13 @@ import { type Failure, failure } from "@shared/library.ts";
 export class RequestFailed extends Error {
   /** Messages for single form fields. */
   readonly fields: NonNullable<Failure["fields"]>;
+  /** The links that would be lost, when that is why the server refused. */
+  readonly replaces: Failure["replaces"];
 
-  constructor({ message, fields = {} }: Failure, options?: ErrorOptions) {
+  constructor({ message, fields = {}, replaces }: Failure, options?: ErrorOptions) {
     super(message, options);
     this.fields = fields;
+    this.replaces = replaces;
   }
 }
 
