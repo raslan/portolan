@@ -93,8 +93,14 @@ export function openLibrary(database: Database, machineId: string): LibraryStore
   };
 }
 
+/**
+ * TinyBase by default leaves out changes stamped more than 5 minutes ahead of its clock, and a saved
+ * list with one such stamp is not loaded at all, so the next save would overwrite it. A clock that
+ * was ahead and then corrected produced exactly that. Accepting any distance ahead is the rule:
+ * the latest edit wins, and a clock that runs ahead wins until it is corrected.
+ */
 function createStore(machineId: string, content: LibraryContent | undefined): MergeableStore {
-  const store = createMergeableStore(machineId).setTablesSchema(tinybaseSchema);
+  const store = createMergeableStore(machineId, Date.now, Infinity).setTablesSchema(tinybaseSchema);
   return content ? store.setMergeableContent(content) : store;
 }
 

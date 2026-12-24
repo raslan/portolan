@@ -6,7 +6,7 @@ Every machine syncs with every other. There is no central one.
 
 **An exchange sends everything both ways.** The sender's whole list goes in the request and the other's whole list comes back. Lists are small, and this way a machine that was off needs no special treatment. It happens 100 ms after a change and every 30 seconds. A machine that learned something new passes it on, so news also travels around a broken connection.
 
-**The latest edit of a field wins, by the clock of the machine that made it.** TinyBase also counts changes, so a clock that runs behind does no harm. A clock that runs far ahead wins until it is corrected.
+**The latest edit of a field wins, by the clock of the machine that made it.** TinyBase also counts changes, so a clock that runs behind does no harm. A clock that runs far ahead wins until it is corrected, and the store accepts stamps however far ahead (TinyBase's default of 5 minutes would drop them and, on restart, the whole saved list).
 
 **The list of servers, with their keys, is in the same document as the links.** That is how every machine learns about a new one. `/api/page` picks out ids and names only. A key may reach the browser in one case: this machine's own, in the settings of someone who is logged in.
 
