@@ -6,7 +6,9 @@ type Setting =
   | "theme"
   | "font"
   /** The name of the background image. Empty means none. */
-  | "background";
+  | "background"
+  /** Keys this machine renewed, still accepted for a while. Secret. JSON, see servers.ts. */
+  | "retired-keys";
 
 /** What belongs to this machine only and never syncs. */
 export interface Settings {

@@ -3,12 +3,16 @@ import { failure } from "../shared/library.ts";
 import { createLibrary } from "./library.ts";
 import { openDatabase } from "./storage/database.ts";
 import { openLibrary } from "./storage/library-store.ts";
+import { openSettings } from "./storage/settings.ts";
 import { linkCalled, testLibrary, testMachine } from "./testing.ts";
 
 /** A database, and a way to open the links in it as if the machine had just started. */
 function storedLinks() {
   const database = openDatabase(":memory:");
-  return { database, start: () => createLibrary(openLibrary(database, "a"), "a").links };
+  return {
+    database,
+    start: () => createLibrary(openLibrary(database, "a"), "a", openSettings(database)).links,
+  };
 }
 
 test("links survive a restart, in order", () => {

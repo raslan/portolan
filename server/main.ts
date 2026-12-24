@@ -27,7 +27,7 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   const secret = settings.getOrCreate("session-secret", () => randomBytes(32).toString("hex"));
 
   const store = openLibrary(database, machineId);
-  const library = createLibrary(store, machineId);
+  const library = createLibrary(store, machineId, settings);
   const uploads = createUploads(images);
   const sync = createSync(store, library, uploads);
   const app = createApp({

@@ -23,7 +23,12 @@ export function linkCalled(name: string, more: Partial<LinkInput> = {}): LinkInp
 
 /** An empty library that is kept in memory. */
 export function testLibrary() {
-  return createLibrary(openLibrary(openDatabase(":memory:"), "test-machine"), "test-machine");
+  const database = openDatabase(":memory:");
+  return createLibrary(
+    openLibrary(database, "test-machine"),
+    "test-machine",
+    openSettings(database),
+  );
 }
 
 /** A whole server in memory. `id` tells machines apart in tests with several. */
@@ -31,7 +36,7 @@ export function testMachine(id = "test-machine") {
   const database = openDatabase(":memory:");
   const images = openImages(database);
   const store = openLibrary(database, id);
-  const library = createLibrary(store, id);
+  const library = createLibrary(store, id, openSettings(database));
   const uploads = createUploads(images);
   const sync = createSync(store, library, uploads);
   const app = createApp({

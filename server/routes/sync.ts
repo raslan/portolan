@@ -15,6 +15,7 @@ export function syncRoutes(servers: Servers, joining: Joining, sync: Sync): Hono
   routes.use("*", async (c, next) => {
     const [, key = ""] = /^Bearer (.+)$/.exec(c.req.header("Authorization") ?? "") ?? [];
     if (!servers.hasKey(key)) throw new NotInGroup("This API key is wrong.");
+    servers.noteKey(key, c.req.header(SENDER) ?? "");
     await next();
   });
   routes.use("*", uploadLimit(LARGEST_LIBRARY));

@@ -12,6 +12,8 @@ Every machine syncs with every other. There is no central one.
 
 **A request carries the key of the machine that is called, and the id of the machine that calls.** The key alone would let a removed machine keep syncing, because it still knows all keys. This stops a machine that behaves. Someone who controls a removed machine can pretend to be another one until the keys are renewed on the machines that stay.
 
+**A renewed key keeps the old one accepted** until every other machine has used the new one, or 30 days have passed. The old keys are kept in this machine's settings, never in the synced list, so two machines that renew while apart still reach each other.
+
 **A removed machine starts a new history when it hears about it** (status 410). It must not mark the others as deleted in the old one. A machine that has not heard of the removal would merge that and throw out the whole group. For the same reason, it answers its former group with "not in the list" (401) and never with 410.
 
 **Two machines are joined by replacing, never by merging.** The newcomer takes the group's list in a single write, after the whole list has arrived, so a join that fails changes nothing.
