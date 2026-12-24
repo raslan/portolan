@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+. "$(dirname "$0")/machine-hook.sh"
+run_machine_hook commit-msg "$@"
+pnpm exec commitlint --edit "$1"

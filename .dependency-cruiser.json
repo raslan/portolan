@@ -1,0 +1,61 @@
+{
+  "$schema": "node_modules/dependency-cruiser/schema/configuration.schema.json",
+  "forbidden": [
+    {
+      "name": "no-circular",
+      "comment": "Modules may not import each other in a circle.",
+      "severity": "error",
+      "from": {},
+      "to": { "circular": true }
+    },
+    {
+      "name": "no-unresolved",
+      "comment": "Every import must exist.",
+      "severity": "error",
+      "from": {},
+      "to": { "couldNotResolve": true }
+    },
+    {
+      "name": "ui-and-server-apart",
+      "comment": "The page and the server share code only through shared/.",
+      "severity": "error",
+      "from": { "path": "^(src|server)/" },
+      "to": { "path": "^(src|server)/", "pathNot": "^$1/" }
+    },
+    {
+      "name": "shared-is-a-leaf",
+      "comment": "shared/ is imported by the others and imports neither.",
+      "severity": "error",
+      "from": { "path": "^shared/" },
+      "to": { "path": "^(src|server)/" }
+    },
+    {
+      "name": "thin-components",
+      "comment": "Components get data from hooks. Only src/hooks/ may call src/api/.",
+      "severity": "error",
+      "from": { "path": "^src/", "pathNot": "^src/(api|hooks)/" },
+      "to": { "path": "^src/api/" }
+    },
+    {
+      "name": "thin-routes",
+      "comment": "Routes parse, call one function and map the result. They never reach storage.",
+      "severity": "error",
+      "from": { "path": "^server/routes/" },
+      "to": { "path": "^server/storage/|node_modules/(tinybase|sharp)/|^(node:)?sqlite$" }
+    },
+    {
+      "name": "one-home-for-storage",
+      "comment": "Only server/storage/ opens the database.",
+      "severity": "error",
+      "from": { "path": "^server/", "pathNot": "^server/storage/" },
+      "to": { "path": "^(node:)?sqlite$" }
+    }
+  ],
+  "options": {
+    "includeOnly": "^(src|server|shared|scripts)/|node_modules|^(node:)?sqlite$",
+    "doNotFollow": { "path": "node_modules" },
+    "exclude": { "path": "^(design-kit|dist|docs|fundamentals)/" },
+    "tsPreCompilationDeps": true,
+    "tsConfig": { "fileName": "src/tsconfig.json" }
+  }
+}

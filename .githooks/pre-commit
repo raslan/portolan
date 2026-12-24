@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+. "$(dirname "$0")/machine-hook.sh"
+run_machine_hook pre-commit "$@"
+pnpm run --silent commit-gates

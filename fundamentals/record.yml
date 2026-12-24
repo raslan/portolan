@@ -1,0 +1,40 @@
+thin-edges:
+  version: 1
+  level: error
+  dormant: false
+reuse-first:
+  version: 1
+  level: error
+  dormant: false
+one-home:
+  version: 1
+  level: error
+  dormant: false
+only-whats-needed:
+  version: 1
+  level: error
+  dormant: false
+check-at-edges:
+  version: 1
+  level: error
+  dormant: false
+test-what-hurts:
+  version: 1
+  level: error
+  dormant: false
+design-system:
+  version: 1
+  level: error
+  dormant: false
+comments:
+  version: 1
+  level: error
+  dormant: false
+commit-gates:
+  version: 1
+  level: error
+  dormant: false
+current-docs:
+  version: 1
+  level: error
+  dormant: true # wakes with the second feature

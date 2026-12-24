@@ -1,0 +1,59 @@
+{
+  "name": "homelab-start-page",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "pnpm run \"/^check:/\"",
+    "check:types": "tsc --noEmit",
+    "check:types-ui": "tsc --noEmit -p src",
+    "check:lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
+    "check:format": "prettier . --check --log-level warn --cache",
+    "check:unused": "knip",
+    "check:imports": "depcruise . --config .dependency-cruiser.json",
+    "check:duplicates": "jscpd .",
+    "check:suppressions": "node scripts/check-suppressions.ts",
+    "check:libraries": "node scripts/check-libraries.ts",
+    "check:styles": "node scripts/check-styles.ts",
+    "test": "vitest run --passWithNoTests",
+    "test:changed": "vitest run --changed",
+    "secrets": "sh scripts/gitleaks.sh",
+    "secrets:staged": "sh scripts/gitleaks.sh --staged",
+    "commit-gates": "pnpm run \"/^(check:.*|test:changed|secrets:staged)$/\"",
+    "ci-gates": "pnpm run \"/^(check:.*|test|secrets)$/\"",
+    "format": "prettier . --write"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "plugins": [
+      "prettier-plugin-tailwindcss"
+    ]
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

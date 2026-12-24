@@ -1,0 +1,9 @@
+{
+  "minLines": 5,
+  "minTokens": 50,
+  "threshold": 0,
+  "format": ["typescript", "tsx", "javascript"],
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/design-kit/**", "**/fundamentals/**"],
+  "gitignore": true,
+  "reporters": ["console"]
+}

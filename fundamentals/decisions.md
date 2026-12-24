@@ -1,0 +1,111 @@
+# Decisions
+
+The agreed behaviour is in `docs/superpowers/specs/2026-12-24-start-page-design.md`. It is deleted once everything in it is built and covered by area docs.
+
+## thin-edges
+
+| Folder               | Holds                                                     | May import                   |
+| -------------------- | --------------------------------------------------------- | ---------------------------- |
+| `src/components/`    | what is seen, given prepared data                         | hooks, `src/lib/`, `shared/` |
+| `src/components/ui/` | shadcn components                                         | `src/lib/`                   |
+| `src/hooks/`         | fetching, state, and what components can do               | `src/api/`, `src/lib/`       |
+| `src/api/`           | the only place that calls the server                      | `shared/`                    |
+| `server/routes/`     | parse, call one function, map the result                  | the server's modules         |
+| `server/storage/`    | the only place that opens the database                    | `shared/`                    |
+| `server/` otherwise  | rules: links, sync, joining, login, images                | `server/storage/`, `shared/` |
+| `shared/`            | schemas and pure rules that both the page and server need | nothing of ours              |
+
+## reuse-first
+
+Look first at Node, the browser, shadcn and the libraries below. TinyBase merges, zod validates, sharp handles images, dnd-kit drags, Hono serves. They are added when the first slice needs them.
+
+### Libraries
+
+Every installed package has one job here, and no job has two packages. A check compares this table with `package.json`.
+
+| Job                               | Package                           |
+| --------------------------------- | --------------------------------- |
+| commit message check              | `@commitlint/cli`                 |
+| commit message format             | `@commitlint/config-conventional` |
+| basic lint rules                  | `@eslint/js`                      |
+| types for Node                    | `@types/node`                     |
+| circular imports and layers       | `dependency-cruiser`              |
+| lint                              | `eslint`                          |
+| React hook lint rules             | `eslint-plugin-react-hooks`       |
+| commented-out code                | `eslint-plugin-sonarjs`           |
+| duplicate code                    | `jscpd`                           |
+| unused code, exports and packages | `knip`                            |
+| format                            | `prettier`                        |
+| order of Tailwind classes         | `prettier-plugin-tailwindcss`     |
+| types                             | `typescript`                      |
+| typed lint rules                  | `typescript-eslint`               |
+| building the page                 | `vite`                            |
+| tests                             | `vitest`                          |
+
+TypeScript stays on 6.0 until typescript-eslint supports 7.
+
+## one-home
+
+- Shapes of links, scopes, servers and categories, and which of them sync: zod schemas in `shared/`. Types are derived from them.
+- Which URL a link opens for a scope: one function in `shared/`.
+- Themes: `src/themes/registry.ts`. Fonts: one list beside it.
+- The list of links: the server. The page never keeps a second copy to maintain by hand.
+- The chosen scope: localStorage, through `src/lib/scope-choice.ts` only.
+- View and layout: the page's URL.
+
+## only-whats-needed
+
+Left out on purpose: everything under "Non-goals" in the design, a dim slider for backgrounds, live updates in open tabs, merging categories of the same name, and a published Docker image.
+
+## check-at-edges
+
+Outside data enters at five places, each checked there by a schema: requests from the page, sync messages from other machines, uploaded or downloaded images, environment variables, and the stored database on start.
+
+Expected failures: wrong password, wrong or removed API key, another machine unreachable, an image that is not one or is too large, a background URL that does not answer, invalid form input. Anything else is a bug and fails loudly.
+
+## test-what-hurts
+
+The agreed list is "What gets tested" in the design. Unit and server tests use Vitest. Tests that need a browser or several machines use Playwright, added with the first slice that needs it.
+
+## design-system
+
+`design-kit/` is the design system: React, Tailwind v4, shadcn new-york, dark themes. Its values live in `src/index.css` and `src/themes/`, its components in `src/components/ui/`. shadcn components are added with `npx shadcn@latest add <name>`, never with `init`.
+
+The example page is the approved Shelf look: icons with names straight on the background, groups divided by a line, group names in a left column that moves above on narrow screens. Loading, empty and error states are each built once in `src/components/`.
+
+## comments
+
+Knowledge that does not fit in the code goes in `docs/areas/` once there are two features, and decisions go here. The README covers running it.
+
+## current-docs
+
+Dormant until there is a second feature. Expected features: links (with scopes and icons), appearance, sync.
+
+## commit-gates
+
+Every gate from the list is on. All run on commit and in CI.
+
+| Gate                                                                                                      | Tool                              |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Tests for changed files (all tests in CI)                                                                 | Vitest                            |
+| Unused code, exports and packages                                                                         | knip                              |
+| Circular imports, layers from thin-edges                                                                  | dependency-cruiser                |
+| Lint without warnings, function and file size, `any`, swallowed errors, long comments, commented-out code | ESLint                            |
+| Format                                                                                                    | Prettier                          |
+| Types                                                                                                     | tsc                               |
+| Secrets                                                                                                   | gitleaks, in Docker               |
+| Commit message                                                                                            | commitlint, Conventional Commits  |
+| Suppressions only fall                                                                                    | `scripts/check-suppressions.ts`   |
+| One job per library                                                                                       | `scripts/check-libraries.ts`      |
+| Duplicate code                                                                                            | jscpd                             |
+| Raw colours, sizes and controls                                                                           | ESLint, `scripts/check-styles.ts` |
+| Works offline: no address outside the app in page code or styles                                          | ESLint, `scripts/check-styles.ts` |
+| Only the scope in browser storage                                                                         | ESLint                            |
+
+`madge` was replaced by dependency-cruiser, which also checks layers and supports this TypeScript version.
+
+**Hooks.** The machine this started on has a global `core.hooksPath`. This repository sets its own to `.githooks`, for itself only, as its owner allowed. Each hook in `.githooks` first runs the global hook of the same name, so commit messages are still cut to their subject line. A new kind of global hook needs a file of the same name in `.githooks`.
+
+## Not built yet
+
+Everything in the design. Slices are removed from here as they are built.
