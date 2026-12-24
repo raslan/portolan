@@ -7,14 +7,7 @@ export const addressField = (scope: Named) => `addresses.${scope.id}`;
 export const NO_SERVER = "none";
 
 /** A link's fields as the form holds them. Every scope has an entry: "" when it has no address of its own there. */
-export interface LinkValues {
-  name: string;
-  url: string;
-  icon: string;
-  server: string | null;
-  category: string;
-  addresses: Record<string, string>;
-}
+export type LinkValues = LinkInput;
 
 /** The values a link's form starts with, from the page as it was when the form opened. */
 export function valuesOf(link: Link, page: Pick<PageData, "categories" | "scopes">): LinkValues {

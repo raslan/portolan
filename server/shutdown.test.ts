@@ -58,7 +58,7 @@ test("exits with an error if the server does not close in time", async () => {
   vi.useFakeTimers();
   const neverCloses = { close: () => {}, closeAllConnections: () => {} };
   const exit = vi.fn();
-  stopServer(neverCloses, () => {}, exit, 2000);
+  stopServer(neverCloses, () => {}, exit);
   expect(exit).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(2000);
   expect(exit).toHaveBeenCalledWith(1);

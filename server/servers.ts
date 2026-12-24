@@ -70,10 +70,8 @@ export function createServers(library: LibraryStore, thisServer: string, setting
     return found;
   };
   const change = (id: string, cells: Partial<Omit<Server, "id">>): void => {
-    names.require(id);
-    library.save([{ table: "servers", id, cells }]);
+    changeServer(library, names, id, cells);
   };
-
   const oldKeys = createOldKeys(settings, others);
   const known = all().find((server) => server.id === thisServer);
   if (!known?.key) {
@@ -88,6 +86,7 @@ export function createServers(library: LibraryStore, thisServer: string, setting
     self,
     /** All servers but this one. */
     others,
+    isOther: (id: string) => id !== thisServer && all().some((server) => server.id === id),
     /** Whether a key is accepted now: the current one, or an old one that is still in time. */
     hasKey: (key: string): boolean =>
       [self().key, ...oldKeys.accepted()].some((right) => sameKey(key, right)),
@@ -133,6 +132,16 @@ export function createServers(library: LibraryStore, thisServer: string, setting
       return entry(library, { ...server, name });
     },
   };
+}
+
+function changeServer(
+  library: LibraryStore,
+  names: ReturnType<typeof createNames>,
+  id: string,
+  cells: Partial<Omit<Server, "id">>,
+): void {
+  names.require(id);
+  library.save([{ table: "servers", id, cells }]);
 }
 
 function entry(library: LibraryStore, { id, ...cells }: Server) {

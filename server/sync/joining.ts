@@ -128,7 +128,7 @@ async function acceptJoin(
   { content, from, entry, mayReplace }: JoinRequest,
 ): Promise<LibraryContent> {
   await requireReachable(from, library.servers.self());
-  if (!isListed(library, from.id)) {
+  if (!library.servers.isOther(from.id)) {
     requireReplaceable(library, mayReplace);
     const { id, key } = library.servers.self();
     store.replace(content, [{ table: "servers", id, cells: { ...entry, key, deleted: false } }]);
@@ -144,12 +144,8 @@ async function acceptWelcome(
   if (library.servers.self().address === "") {
     library.servers.setAddress(library.servers.thisServer, address);
   }
-  if (!isListed(library, newcomer.id)) store.save([library.servers.entryFor(newcomer)]);
+  if (!library.servers.isOther(newcomer.id)) store.save([library.servers.entryFor(newcomer)]);
   return store.content();
-}
-
-function isListed(library: Library, id: string): boolean {
-  return library.servers.others().some((server) => server.id === id);
 }
 
 /** Asked right before this machine gives up its list, because it may have changed by then. */

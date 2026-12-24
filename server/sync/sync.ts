@@ -80,13 +80,7 @@ export function createSync(store: LibraryStore, { links, servers }: Library, upl
   };
 }
 
-/**
- * Refuses a sender that is not in the list, or that was removed and is not added back. A removed
- * server is added back when the content comes from a group that lists this one and the merge leaves
- * the server there. A server that left starts a history of its own, which lists no one else, so it
- * stays out. A join can reach a server that still has the removal before the removal is undone
- * everywhere, so this is checked before the merge.
- */
+/** Refuses a sender that is not in the list, or was removed and is not added back. See sync.md. */
 function checkSender(
   store: LibraryStore,
   servers: Library["servers"],
@@ -94,7 +88,7 @@ function checkSender(
   content: LibraryContent,
 ): void {
   if (!servers.wasRemoved(sender)) {
-    if (!servers.others().some((server) => server.id === sender)) {
+    if (!servers.isOther(sender)) {
       throw new NotInGroup("This server is not in the list there.");
     }
     return;
