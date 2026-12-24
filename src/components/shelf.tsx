@@ -1,72 +1,115 @@
-import { PencilIcon } from "lucide-react";
 import { addressIn, type Link } from "@shared/library.ts";
-import { Button } from "@/components/ui/button";
-import { LinkIcon } from "@/components/link-icon";
+import { EditableTile, LinkTile } from "@/components/link-tile";
+import { Problem } from "@/components/problem";
+import { DragArea, type Drop, SortableItem } from "@/components/sortable";
+import { useMoveLink } from "@/hooks/use-page";
+import type { Layout } from "@/hooks/use-view";
+import { type LinkGroup, linkPlaceAt, type View } from "@/lib/groups";
 
 interface ShelfProps {
-  links: Link[];
+  groups: LinkGroup[];
+  layout: Layout;
   scope: string | null;
-  /** When given, choosing a link edits it instead of opening it. */
-  onEdit: ((link: Link) => void) | undefined;
   /** Marks the first link as the one Enter opens. */
   markFirst: boolean;
 }
 
-export function Shelf({ links, scope, onEdit, markFirst }: ShelfProps) {
-  return (
-    <ul className="shelf-grid">
-      {links.map((link, index) => (
+/** The links, ready to follow. */
+export function Shelf({ groups, layout, scope, markFirst }: ShelfProps) {
+  return groups.map((group, groupIndex) => (
+    <ShelfGroup key={group.id} name={group.name} layout={layout}>
+      {group.links.map((link, index) => (
         <li key={link.id}>
-          <ShelfLink
+          <LinkTile
             link={link}
             address={addressIn(scope, link)}
-            onEdit={onEdit}
-            marked={markFirst && index === 0}
+            layout={layout}
+            marked={markFirst && groupIndex === 0 && index === 0}
           />
         </li>
       ))}
-    </ul>
-  );
+    </ShelfGroup>
+  ));
 }
 
-interface ShelfLinkProps {
-  link: Link;
-  address: string;
-  onEdit: ShelfProps["onEdit"];
-  marked: boolean;
+interface EditableShelfProps extends Omit<ShelfProps, "markFirst"> {
+  view: View;
+  /** Off while searching: a place among some of the links says nothing about the others. */
+  canMove: boolean;
+  onEdit: (link: Link) => void;
 }
 
-function ShelfLink({ link, address, onEdit, marked }: ShelfLinkProps) {
-  const content = (
-    <>
-      <span className="relative transition-transform group-hover/link:-translate-y-0.5">
-        <LinkIcon name={link.name} />
-        {onEdit && (
-          <span className="absolute -top-1.5 -right-1.5 animate-pop rounded-full bg-primary p-1.5 text-primary-foreground">
-            <PencilIcon className="size-3" />
-          </span>
-        )}
-      </span>
-      <span className="line-clamp-2 w-full text-sm wrap-anywhere whitespace-normal">
-        {link.name}
-      </span>
-    </>
+const dragGroup = (group: LinkGroup) => group.id ?? "none";
+
+/** The links while editing: they can be changed, and dragged within and between groups. */
+export function EditableShelf(props: EditableShelfProps) {
+  const { groups, view, layout, scope, canMove, onEdit } = props;
+  const move = useMoveLink();
+  const links = new Map(groups.flatMap((group) => group.links.map((link) => [link.id, link])));
+  const drop = ({ id, index, group: target }: Drop, done: () => void) => {
+    const group = groups.find((candidate) => dragGroup(candidate) === target);
+    if (!group) return;
+    move.mutate({ id, place: linkPlaceAt(group, view, id, index) }, { onSettled: done });
+  };
+
+  const tile = (link: Link) => (handle: React.RefCallback<Element>) => (
+    <EditableTile
+      handle={handle}
+      link={link}
+      address={addressIn(scope, link)}
+      layout={layout}
+      onEdit={() => {
+        onEdit(link);
+      }}
+    />
   );
 
   return (
-    <Button
-      asChild={!onEdit}
-      variant="shelf"
-      size="shelf"
-      data-marked={marked}
-      {...(onEdit && {
-        onClick: () => {
-          onEdit(link);
-        },
-        "aria-label": `Edit ${link.name}`,
-      })}
-    >
-      {onEdit ? content : <a href={address}>{content}</a>}
-    </Button>
+    <>
+      <Problem of={[move]} />
+      <DragArea
+        arrangement={Object.fromEntries(
+          groups.map((group) => [dragGroup(group), group.links.map((link) => link.id)]),
+        )}
+        onDrop={drop}
+      >
+        {(arrangement) =>
+          groups.map((group) => (
+            <ShelfGroup key={group.id} name={group.name} layout={layout}>
+              {(arrangement[dragGroup(group)] ?? [])
+                .flatMap((id) => links.get(id) ?? [])
+                .map((link, index) => (
+                  <SortableItem
+                    key={link.id}
+                    id={link.id}
+                    index={index}
+                    group={dragGroup(group)}
+                    disabled={!canMove}
+                  >
+                    {tile(link)}
+                  </SortableItem>
+                ))}
+            </ShelfGroup>
+          ))
+        }
+      </DragArea>
+    </>
+  );
+}
+
+interface ShelfGroupProps {
+  name: string | null;
+  layout: Layout;
+  children: React.ReactNode;
+}
+
+function ShelfGroup({ name, layout, children }: ShelfGroupProps) {
+  const list = <ul className={layout === "grid" ? "shelf-grid" : "shelf-list"}>{children}</ul>;
+  if (name === null) return list;
+  return (
+    <section className="shelf-group">
+      <h2 className="truncate font-medium">{name}</h2>
+      {list}
+    </section>
   );
 }

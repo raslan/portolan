@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { type Config, readConfig } from "./config.ts";
+import { createLibrary } from "./library.ts";
 import { createLogin } from "./login.ts";
 import { openDatabase } from "./storage/database.ts";
 import { openLibrary } from "./storage/library-store.ts";
@@ -14,7 +15,7 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   const secret = settingOrCreate(database, "session-secret", () => randomBytes(32).toString("hex"));
 
   const app = createApp({
-    library: openLibrary(database, machineId),
+    library: createLibrary(openLibrary(database, machineId), machineId),
     login: createLogin(ADMIN_PASSWORD, secret),
   });
   const server = serve({ fetch: app.fetch, port: PORT }, () => {

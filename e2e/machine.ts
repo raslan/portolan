@@ -86,18 +86,34 @@ export async function openForEditing(page: Page, machine: Machine): Promise<void
   await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
 }
 
-/** Adds a link through the page. `more` maps the labels of other fields to what goes in them. */
+/** Picks an option of a dropdown. */
+export async function choose(page: Page, dropdown: string, option: string): Promise<void> {
+  await page.getByRole("combobox", { name: dropdown }).click();
+  await page.getByRole("option", { name: option }).click();
+}
+
+interface LinkDetails {
+  /** The name of a server to pick. */
+  server?: string;
+  /** Maps the labels of other text fields to what goes in them. */
+  text?: Record<string, string>;
+}
+
+/** Adds a link through the page. */
 export async function addLink(
   page: Page,
   name: string,
   address: string,
-  more: Record<string, string> = {},
+  { server, text = {} }: LinkDetails = {},
 ): Promise<void> {
   await page.getByRole("button", { name: "Add link" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill(name);
   await dialog.getByLabel(/^(Main address|Address)$/).fill(address);
-  for (const [label, text] of Object.entries(more)) await dialog.getByLabel(label).fill(text);
+  for (const [label, value] of Object.entries(text)) {
+    await dialog.getByRole("textbox", { name: label }).fill(value);
+  }
+  if (server) await choose(page, "Server", server);
   await dialog.getByRole("button", { name: "Add link" }).click();
   await expect(dialog).toBeHidden();
 }

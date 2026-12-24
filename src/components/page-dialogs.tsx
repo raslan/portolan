@@ -32,7 +32,7 @@ export function PageDialogs({ page, open, onChange }: PageDialogsProps) {
         />
       );
     case "link":
-      return <LinkDialog link={open.link} scopes={page.scopes} onClose={close} />;
+      return <LinkDialog link={open.link} page={page} onClose={close} />;
     case "settings":
       return <SettingsDialog page={page} onClose={close} />;
     case undefined:

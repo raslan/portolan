@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { pageData } from "../shared/library.ts";
 import { SESSION_DAYS } from "./login.ts";
-import { PASSWORD, testMachine } from "./testing.ts";
+import { linkCalled, PASSWORD, testMachine } from "./testing.ts";
 
-const jellyfin = { name: "Jellyfin", url: "http://192.168.1.10:8096", addresses: {} };
+const jellyfin = linkCalled("Jellyfin");
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -15,29 +15,29 @@ afterEach(() => {
 test("a visitor can see the page", async () => {
   const { send } = testMachine();
   const page = pageData.parse(await (await send("GET", "/api/page")).json());
-  expect(page).toEqual({ canEdit: false, links: [], scopes: [], defaultScope: null });
+  expect(page).toMatchObject({ canEdit: false, links: [] });
 });
 
 test("no route changes anything without a login", async () => {
   const { app, send, library } = testMachine();
-  library.save([{ table: "links", id: "one", cells: { name: "Jellyfin", order: "a0" } }]);
+  const id = library.links.add(jellyfin);
 
   const changing = app.routes.filter(
     ({ method, path }) => !["GET", "HEAD", "ALL"].includes(method) && path !== "/api/login",
   );
   expect(changing.length).toBeGreaterThan(3);
   for (const { method, path } of changing) {
-    const response = await send(method, path.replace(":id", "one"), jellyfin);
+    const response = await send(method, path.replace(":id", id), jellyfin);
     expect(response.status, `${method} ${path}`).toBe(401);
   }
-  expect(library.rows("links")).toHaveLength(1);
+  expect(library.links.list()).toHaveLength(1);
 });
 
 test("the right password allows changes", async () => {
   const { logIn, send, library } = testMachine();
   expect((await logIn()).status).toBe(204);
   expect((await send("POST", "/api/links", jellyfin)).status).toBe(201);
-  expect(library.rows("links")).toMatchObject([{ name: "Jellyfin" }]);
+  expect(library.links.list()).toMatchObject([{ name: "Jellyfin" }]);
 });
 
 test("a wrong password does not", async () => {

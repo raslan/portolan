@@ -1,7 +1,8 @@
 import { LogOutIcon } from "lucide-react";
 import type { PageData } from "@shared/library.ts";
+import { LinkSettings } from "@/components/link-settings";
 import { Problem } from "@/components/problem";
-import { ScopeSettings } from "@/components/scope-settings";
+import { ServerSettings } from "@/components/server-settings";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,7 +34,8 @@ export function SettingsDialog({ page, onClose }: SettingsDialogProps) {
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription className="sr-only">Changes are saved right away.</DialogDescription>
         </DialogHeader>
-        <ScopeSettings scopes={page.scopes} defaultScope={page.defaultScope} />
+        <LinkSettings page={page} />
+        <ServerSettings servers={page.servers} thisServer={page.thisServer} />
         <DialogFooter>
           <Problem of={[logOut]} />
           <Button

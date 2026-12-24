@@ -62,6 +62,9 @@ Every installed package has one job here, and no job has two packages. A check c
 | merging changes between machines    | `tinybase`                        |
 | CSS animations                      | `tw-animate-css`                  |
 | checking outside data               | `zod`                             |
+| dragging in React                   | `@dnd-kit/react`                  |
+| how a drag starts                   | `@dnd-kit/dom`                    |
+| reordering lists during a drag      | `@dnd-kit/helpers`                |
 
 TypeScript stays on 6.0 until typescript-eslint supports 7.
 
@@ -71,6 +74,8 @@ The list is saved with a plain SQLite statement instead of TinyBase's persister.
 
 - Shapes of links, scopes, servers and categories, and which of them sync: zod schemas in `shared/`. Types are derived from them.
 - Which URL a link opens for a scope: one function in `shared/`.
+- Servers: the machines in settings, this one included. A link refers to one of them. There is no other list of servers.
+- Names within a list of scopes, categories or servers are unique on a machine, whatever their capitals: the link form finds a category by the name that was typed.
 - Themes: `src/themes/registry.ts`. Fonts: one list beside it.
 - The list of links: the server. The page never keeps a second copy to maintain by hand.
 - The chosen scope: localStorage, through `src/lib/scope-choice.ts` only.
@@ -133,8 +138,6 @@ Every gate from the list is on. All run on commit and in CI.
 
 ## Not built yet
 
-- Reordering scopes
-- Views by server and category, grid and list, dragging
 - Icons: picker and uploads
 - Themes, fonts and background
 - Sync between machines

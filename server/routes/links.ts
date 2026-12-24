@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { linkInput } from "../../shared/library.ts";
+import { linkInput, linkPlaceInput } from "../../shared/library.ts";
 import type { Links } from "../links.ts";
 
 export function linkRoutes(links: Links): Hono {
@@ -11,6 +11,10 @@ export function linkRoutes(links: Links): Hono {
   });
   routes.put("/:id", async (c) => {
     links.change(c.req.param("id"), linkInput.parse(await c.req.json()));
+    return c.body(null, 204);
+  });
+  routes.put("/:id/place", async (c) => {
+    links.move(c.req.param("id"), linkPlaceInput.parse(await c.req.json()));
     return c.body(null, 204);
   });
   routes.delete("/:id", (c) => {

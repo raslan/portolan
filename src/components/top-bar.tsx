@@ -1,35 +1,34 @@
 import { CheckIcon, PencilIcon, PlusIcon, SettingsIcon } from "lucide-react";
-import type { Scope } from "@shared/library.ts";
+import { ScopeSwitcher, type ScopeSwitcherProps } from "@/components/scope-switcher";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/segmented";
+import { ViewControls } from "@/components/view-controls";
 
 interface TopBarProps {
   search: React.ComponentProps<typeof SearchBox>;
-  scopes: Scope[];
-  scope: string | null;
-  onScopeChange: (id: string) => void;
+  view: React.ComponentProps<typeof ViewControls>;
+  scope: ScopeSwitcherProps;
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
   onAdd: () => void;
   onOpenSettings: () => void;
 }
 
-export function TopBar(props: TopBarProps) {
+export function TopBar({ search, view, scope, onOpenSettings, ...edit }: TopBarProps) {
   return (
-    <header className="flex flex-wrap items-center gap-3">
-      <SearchBox {...props.search} />
-      {props.scopes.length > 0 && (
-        <Segmented
-          label="Scope"
-          className="order-last w-full @2xl:order-none @2xl:w-auto"
-          options={props.scopes.map(({ id, name }) => ({ value: id, label: name }))}
-          value={props.scope}
-          onChange={props.onScopeChange}
-        />
-      )}
-      <EditButtons {...props} />
-      <Button variant="outline" size="icon" aria-label="Settings" onClick={props.onOpenSettings}>
+    <header className="flex flex-wrap items-center gap-2 @md:gap-3">
+      <SearchBox {...search} />
+      <ViewControls {...view} />
+      <ScopeSwitcher {...scope} />
+      <EditButtons {...edit} />
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Settings"
+        // A phone has no room for it next to the edit buttons.
+        className={edit.editing ? "hidden @2xl:inline-flex" : ""}
+        onClick={onOpenSettings}
+      >
         <SettingsIcon />
       </Button>
     </header>

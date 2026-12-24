@@ -3,11 +3,13 @@ import { addressIn, type PageData } from "@shared/library.ts";
 import { Loading } from "@/components/loading";
 import { Notice } from "@/components/notice";
 import { type OpenDialog, PageDialogs } from "@/components/page-dialogs";
-import { Shelf } from "@/components/shelf";
+import { EditableShelf, Shelf } from "@/components/shelf";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { usePage } from "@/hooks/use-page";
 import { useScope } from "@/hooks/use-scope";
+import { useView } from "@/hooks/use-view";
+import { groupLinks } from "@/lib/groups";
 import { searchLinks } from "@/lib/search";
 
 export function Page() {
@@ -35,10 +37,12 @@ function LoadedPage({ page }: { page: PageData }) {
   const [wantsToEdit, setWantsToEdit] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog>();
   const { scope, chooseScope } = useScope(page);
+  const shown = useView();
 
   const { canEdit } = page;
   const editing = canEdit && wantsToEdit;
-  const found = searchLinks(page.links, search);
+  const groups = groupLinks(searchLinks(page, search), shown.view, page);
+  const first = groups[0]?.links[0];
   const addLink = () => {
     setDialog({ kind: "link" });
   };
@@ -51,12 +55,11 @@ function LoadedPage({ page }: { page: PageData }) {
           value: search,
           onChange: setSearch,
           onSubmit: () => {
-            if (search && found[0]) window.location.assign(addressIn(scope, found[0]));
+            if (search && first) window.location.assign(addressIn(scope, first));
           },
         }}
-        scopes={page.scopes}
-        scope={scope}
-        onScopeChange={chooseScope}
+        view={shown}
+        scope={{ scopes: page.scopes, scope, onScopeChange: chooseScope }}
         editing={editing}
         onEditingChange={(wanted) => {
           setWantsToEdit(wanted);
@@ -67,22 +70,22 @@ function LoadedPage({ page }: { page: PageData }) {
           setDialog(canEdit ? { kind: "settings" } : { kind: "login", next: "settings" });
         }}
       />
-      <main>
-        {found.length > 0 ? (
-          <Shelf
-            links={found}
+      <main className="grid gap-6">
+        {!first && (
+          <NothingToShow searching={search !== ""} onAdd={canEdit ? addLink : undefined} />
+        )}
+        {editing ? (
+          <EditableShelf
+            {...shown}
+            groups={groups}
             scope={scope}
-            markFirst={search !== ""}
-            onEdit={
-              editing
-                ? (link) => {
-                    setDialog({ kind: "link", link });
-                  }
-                : undefined
-            }
+            canMove={search === ""}
+            onEdit={(link) => {
+              setDialog({ kind: "link", link });
+            }}
           />
         ) : (
-          <NothingToShow searching={search !== ""} onAdd={canEdit ? addLink : undefined} />
+          <Shelf groups={groups} layout={shown.layout} scope={scope} markFirst={search !== ""} />
         )}
       </main>
       <PageDialogs page={page} open={dialog} onChange={setDialog} />

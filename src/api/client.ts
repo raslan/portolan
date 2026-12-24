@@ -1,4 +1,13 @@
-import { type Failure, failure, type LinkInput, type PageData, pageData } from "@shared/library.ts";
+import {
+  type Failure,
+  failure,
+  type LinkInput,
+  type LinkPlace,
+  type NamedList,
+  type PageData,
+  pageData,
+  type Place,
+} from "@shared/library.ts";
 
 /** A request the server refused, or that never reached it. */
 export class RequestFailed extends Error {
@@ -57,16 +66,28 @@ export async function removeLink(id: string): Promise<void> {
   await request("DELETE", `/api/links/${id}`);
 }
 
-export async function addScope(name: string): Promise<void> {
-  await request("POST", "/api/scopes", { name });
+export async function moveLink(id: string, place: LinkPlace): Promise<void> {
+  await request("PUT", `/api/links/${id}/place`, place);
 }
 
-export async function renameScope(id: string, name: string): Promise<void> {
-  await request("PUT", `/api/scopes/${id}`, { name });
+export async function addName(list: NamedList, name: string): Promise<void> {
+  await request("POST", `/api/${list}`, { name });
 }
 
-export async function removeScope(id: string): Promise<void> {
-  await request("DELETE", `/api/scopes/${id}`);
+export async function rename(list: NamedList, id: string, name: string): Promise<void> {
+  await request("PUT", `/api/${list}/${id}`, { name });
+}
+
+export async function moveName(list: NamedList, id: string, place: Place): Promise<void> {
+  await request("PUT", `/api/${list}/${id}/place`, place);
+}
+
+export async function removeName(list: NamedList, id: string): Promise<void> {
+  await request("DELETE", `/api/${list}/${id}`);
+}
+
+export async function renameServer(id: string, name: string): Promise<void> {
+  await request("PUT", `/api/servers/${id}`, { name });
 }
 
 export async function makeDefaultScope(id: string): Promise<void> {

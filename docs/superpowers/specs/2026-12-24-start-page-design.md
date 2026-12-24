@@ -1,6 +1,6 @@
 # Homelab start page: design
 
-Status: waiting for approval. "Call" marks something the builder side decided, not the owner.
+Status: approved, with later changes by the owner worked in. "Call" marks something the builder side decided, not the owner.
 
 ## Intent
 
@@ -32,13 +32,13 @@ A link has a name, an icon, a main URL, one optional URL per scope, an optional 
 
 - Opening a link uses its URL for the current scope, or its main URL if it has none.
 - Links open in the same tab (call).
-- Servers and categories are created while typing in the link form (call). They can be renamed, reordered and deleted. Deleting one leaves its links ungrouped.
-- Here "server" means where an app runs. The machines that run this page are listed separately, under Sync.
+- The server is one of the servers in settings: the machines that run this page, this one included. There is no separate list of server names. The owner picks it by hand for each link. Removing a server from settings leaves its links without one.
+- Categories are free. They are created while typing in the link form (call), and can be renamed, reordered and deleted in settings. Deleting one leaves its links ungrouped.
 
 ## Scopes
 
-- The owner creates, renames, reorders and deletes scopes in settings, and picks the default.
-- Anyone can switch scope in the top nav without logging in. Each browser remembers its choice in localStorage, and nothing else is kept there.
+- The owner creates, renames, reorders and deletes scopes in settings, and picks the default. None exist until then; LAN, reverse proxy and Tailscale are only examples.
+- A dropdown in the top nav shows the current scope. Anyone can switch it without logging in. Each browser remembers its choice in localStorage, and nothing else is kept there.
 - localStorage belongs to one address, so each machine's page remembers its own choice.
 - If the remembered scope was deleted, the default applies. With no scopes, the switcher is hidden (call).
 
@@ -47,7 +47,7 @@ A link has a name, an icon, a main URL, one optional URL per scope, an optional 
 The look is Shelf: icons with names underneath, straight on the background, no tiles.
 
 ```
-[ Search links                 ] [All|Server|Category] [grid|list] [LAN|Proxy|Tailscale] [settings]
+[ Search links                       ] [All|Server|Category] [grid|list] [scope v] [edit] [settings]
 ---------------------------------------------------------------------------------------------------
 Media      (icon)      (icon)      (icon)      (icon)
            Jellyfin    Immich      Sonarr      Radarr

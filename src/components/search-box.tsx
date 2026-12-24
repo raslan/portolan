@@ -29,7 +29,7 @@ export function SearchBox({ value, onChange, onSubmit }: SearchBoxProps) {
   return (
     <form
       role="search"
-      className="min-w-40 flex-1"
+      className="min-w-28 flex-1"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
