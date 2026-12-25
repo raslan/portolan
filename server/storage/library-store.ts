@@ -26,6 +26,8 @@ export interface LibraryStore {
   isLiveAfterMerge(content: LibraryContent, table: TableName, id: string): boolean;
   /** Makes the changes together, and saves before returning. */
   save(changes: Change[]): void;
+  /** Makes rows be as given, and newer than what any machine has, also where they are the same. */
+  putBack(rows: Change[]): void;
   /** Everything, in the form another machine can merge. */
   content(): LibraryContent;
   /** Takes over whatever is newer in the content of another machine. */
@@ -84,6 +86,12 @@ export function openLibrary(database: Database, machineId: string): LibraryStore
       apply(store, changes);
       persist();
     },
+    putBack(changes) {
+      // A cell set to what it already holds keeps its old time, and an edit elsewhere would win.
+      apply(store, changes.map(emptied));
+      apply(store, changes);
+      persist();
+    },
     content: () => libraryContent.parse(store.getMergeableContent()),
     merge(content) {
       const before = String(store.getMergeableContentHashes());
@@ -127,6 +135,12 @@ function apply(store: MergeableStore, changes: Change[]): MergeableStore {
     for (const { table, id, cells } of changes) store.setPartialRow(table, id, cells);
   });
   return store;
+}
+
+/** The same row, marked deleted and with every text changed. */
+function emptied({ table, id, cells }: Change): Change {
+  const texts = Object.entries(cells).map(([cell, value]): [string, string] => [cell, `${value}-`]);
+  return { table, id, cells: { ...Object.fromEntries(texts), deleted: true } };
 }
 
 function byOrder(a: { order: string; id: string }, b: { order: string; id: string }): number {

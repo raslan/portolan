@@ -40,6 +40,7 @@ export function testMachine(id = "test-machine", database = openDatabase(":memor
   const images = openImages(database);
   const store = openLibrary(database, id);
   const settings = openSettings(database);
+  settings.getOrCreate("machine-id", () => id);
   const library = createLibrary(store, id, settings);
   const uploads = createUploads(images);
   const background = createBackground(store, settings, images);

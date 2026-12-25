@@ -19,6 +19,7 @@ After cloning, run `pnpm install` and `git config core.hooksPath .githooks`, or 
 
 What the code cannot say about each part. Read the one that covers a file before changing it, and correct it when it stops being true.
 
+- `docs/areas/backup.md`: the backup and what a restore does to the group
 - `docs/areas/links.md`: links, scopes, categories, order, icons and how they are stored
 - `docs/areas/login.md`: the password, its first setting and its reset
 - `docs/areas/look.md`: theme, font and the shared background
@@ -53,6 +54,14 @@ Servers:
 
 - The background is shared like the links. A server that joins takes over the group's, and the question about its links says so. It is not asked about a background alone.
 
+Backup:
+
+- A command makes the backup while the server runs. A restore brings back everything in it on all servers, and keeps what was added since. On a new machine it puts everything in place, password included.
+
+Name:
+
+- It was called "start page". The database file and the header between servers keep that name, so that old data is found and servers of different versions still sync. `compose.yml` sets no project name, because that would give the data volume another name.
+
 Password:
 
 - It is set in the page with a one-time code from the server's log, not in Docker. `ADMIN_PASSWORD` is ignored, also for servers that had it.
@@ -65,6 +74,7 @@ What is tested, because it would hurt:
 - Machines that were apart end up with the same list and lose no link. The latest edit of a field wins, edits to different fields both survive, and a deleted link stays deleted.
 - A join replaces links only after a yes, and a failed join leaves the old list intact.
 - Theme and font do not sync.
+- A restore brings deleted links back on every server and loses none that were added since. A failed one changes nothing.
 - A link without an address for the scope opens its main address.
 - Dragging keeps every link and gives the same order on every machine.
 - A script inside an uploaded SVG does not run, and a background that is not an image is refused.

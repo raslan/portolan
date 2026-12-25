@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/knip/schema.json",
-  "entry": ["scripts/check-*.ts", "server/reset-password.ts"],
+  "entry": ["scripts/check-*.ts", "server/{backup,restore,reset-password}.ts"],
   "project": ["{src,server,shared,scripts}/**/*.{ts,tsx,js,css}"],
   "treatConfigHintsAsErrors": true
 }
