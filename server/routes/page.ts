@@ -9,6 +9,7 @@ export function pageRoute(library: Library, login: Login): Hono {
   route.get("/", async (c) => {
     const data: PageData = {
       canEdit: await isLoggedIn(c, login),
+      needsPassword: login.needsPassword(),
       links: library.links.list(),
       scopes: library.scopes.list(),
       categories: library.categories.list(),

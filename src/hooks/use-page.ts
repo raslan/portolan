@@ -37,6 +37,8 @@ export function useChange<Input>(change: (input: Input) => Promise<void>): Chang
 }
 
 export const useLogIn = () => useChange(api.logIn);
+export const useSetFirstPassword = () => useChange(api.setFirstPassword);
+export const useChangePassword = () => useChange(api.changePassword);
 export const useLogOut = (): Change<void> => useChange(api.logOut);
 export const useMakeDefaultScope = () => useChange(api.makeDefaultScope);
 

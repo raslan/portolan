@@ -12,8 +12,14 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
   );
 }
 
-function TabsTrigger(props: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
-  return <TabsPrimitive.Trigger data-slot="tabs-trigger" className={segmentedItem} {...props} />;
+function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+  return (
+    <TabsPrimitive.Trigger
+      data-slot="tabs-trigger"
+      className={cn(segmentedItem, className)}
+      {...props}
+    />
+  );
 }
 
 function TabsContent(props: React.ComponentProps<typeof TabsPrimitive.Content>) {

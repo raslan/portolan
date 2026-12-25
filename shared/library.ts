@@ -50,7 +50,6 @@ export const linkChange = linkInput.partial().extend({
 
 export const nameInput = z.strictObject(namedCells);
 export const defaultScopeInput = z.strictObject({ id });
-export const loginInput = z.strictObject({ password: z.string() });
 
 /** Where something goes in its list: between these two. Null means the start or the end. */
 export const placeInput = z.strictObject({ after: id.nullable(), before: id.nullable() });
@@ -73,6 +72,8 @@ const link = z.object({
 /** Everything the page needs to draw itself. Lists are in display order. */
 export const pageData = z.object({
   canEdit: z.boolean(),
+  /** Nobody has set the password of this server yet. */
+  needsPassword: z.boolean(),
   links: z.array(link),
   scopes: z.array(named),
   categories: z.array(named),

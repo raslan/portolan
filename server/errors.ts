@@ -13,6 +13,7 @@ export class TooLarge extends Refusal {}
 export class NotLoggedIn extends Refusal {}
 export class WrongPassword extends Refusal {}
 export class TooManyAttempts extends Refusal {}
+export class PasswordExists extends Refusal {}
 
 /** Servers cannot be brought together or taken apart like this. */
 export class GroupProblem extends Refusal {}

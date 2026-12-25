@@ -64,7 +64,6 @@ test("an uploaded background is shown, stays after a reload, and can be removed"
   await page.reload();
   expect(await page.evaluate(image)).toContain("/backgrounds/");
 
-  await openLookSettings(page);
   await page.getByRole("button", { name: "Remove background" }).click();
   await expect(page.getByRole("button", { name: "Remove background" })).toBeHidden();
   expect(await page.evaluate(image)).toBe("none");

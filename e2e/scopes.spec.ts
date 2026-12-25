@@ -8,7 +8,7 @@ async function addScopes(page: Page, ...names: string[]): Promise<void> {
     await page.getByLabel("New scope").press("Enter");
     await expect(page.getByLabel(`Name of ${name}`)).toBeVisible();
   }
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
 }
 
 /** A page with the scopes Home and Away, and a link that has its own address for Away. */
@@ -69,7 +69,7 @@ test("deleting the scope in use falls back to the default", async ({ page, newMa
   await page.getByRole("button", { name: "Delete Away" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByLabel("Name of Away")).toBeHidden();
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("link", { name: "Jellyfin" })).toHaveAttribute(
     "href",
     "http://main:8096",

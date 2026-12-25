@@ -3,6 +3,8 @@ import type { Database } from "./database.ts";
 type Setting =
   | "machine-id"
   | "session-secret"
+  /** Salted and stretched, see login.ts. Missing until the owner sets one. */
+  | "password"
   | "theme"
   | "font"
   /** The name of the background image. Empty means none. */
@@ -16,6 +18,7 @@ type Setting =
 export interface Settings {
   get(name: Setting): string | undefined;
   set(name: Setting, value: string): void;
+  remove(name: Setting): void;
   /** Reads a setting, saving `create()` the first time. */
   getOrCreate(name: Setting, create: () => string): string;
 }
@@ -31,6 +34,9 @@ export function openSettings(database: Database): Settings {
   return {
     get,
     set,
+    remove(name) {
+      database.prepare("DELETE FROM settings WHERE name = ?").run(name);
+    },
     getOrCreate(name, create) {
       const saved = get(name);
       if (saved !== undefined) return saved;

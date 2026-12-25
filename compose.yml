@@ -5,8 +5,6 @@ services:
     restart: unless-stopped
     ports:
       - "8420:8420"
-    environment:
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in a .env file next to compose.yml}
     volumes:
       - data:/data
 

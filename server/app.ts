@@ -13,7 +13,13 @@ import { linkRoutes } from "./routes/links.ts";
 import { defaultScopeRoute, namedListRoutes } from "./routes/named-lists.ts";
 import { pageRoute } from "./routes/page.ts";
 import { serverRoutes } from "./routes/servers.ts";
-import { loginRoute, logoutRoute, requireLogin } from "./routes/session.ts";
+import {
+  firstPasswordRoute,
+  loginRoute,
+  logoutRoute,
+  passwordRoute,
+  requireLogin,
+} from "./routes/session.ts";
 import { syncRoutes } from "./routes/sync.ts";
 import type { Joining } from "./sync/joining.ts";
 import type { Sync } from "./sync/sync.ts";
@@ -39,10 +45,12 @@ export function createApp(parts: AppParts): Hono {
   app.use("/api/*", csrf());
   app.route("/api/page", pageRoute(library, login));
   app.route("/api/login", loginRoute(login));
+  app.route("/api/password", firstPasswordRoute(login));
 
   // Order matters: every /api route added below this line needs a login.
   app.use("/api/*", requireLogin(login));
   app.route("/api/logout", logoutRoute(login));
+  app.route("/api/password", passwordRoute(login));
   app.route("/api/links", linkRoutes(library.links));
   app.route("/api/default-scope", defaultScopeRoute(library.defaultScope));
   app.route("/api/servers", serverRoutes(library.servers, joining, sync));

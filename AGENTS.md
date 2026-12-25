@@ -20,6 +20,7 @@ After cloning, run `pnpm install` and `git config core.hooksPath .githooks`, or 
 What the code cannot say about each part. Read the one that covers a file before changing it, and correct it when it stops being true.
 
 - `docs/areas/links.md`: links, scopes, categories, order, icons and how they are stored
+- `docs/areas/login.md`: the password, its first setting and its reset
 - `docs/areas/look.md`: theme, font and background
 - `docs/areas/sync.md`: the servers, joining and leaving, and how they stay the same
 
@@ -30,7 +31,7 @@ What the page is:
 - It shows links and nothing else. Ruled out: widgets, calendar, news, RSS, integrations, status checks, YAML, light themes, several user accounts, a history of changes.
 - Also left out on purpose: hiding single links from visitors, a dim slider for backgrounds, live updates in open tabs, merging categories of the same name, a published Docker image.
 - It works with the internet down, so icons, fonts and backgrounds are stored on the server. A check refuses addresses outside the app in page code and styles.
-- The browser stores nothing but the chosen scope, through `src/lib/scope-choice.ts`. View and layout live in the page's address.
+- The browser stores nothing but the chosen scope, through `src/lib/scope-choice.ts`. View, layout and the open section of the settings live in the page's address.
 
 Where things live:
 
@@ -45,7 +46,13 @@ How it looks:
 
 - `design-kit/` is the design system: React, Tailwind, shadcn new-york, dark themes. Its values live in `src/index.css` and `src/themes/`. shadcn components are added with `npx shadcn@latest add <name>`, never with `init`.
 - The approved look is the shelf: icons with names straight on the background, groups divided by a line, group names in a left column that moves above on narrow screens.
+- Settings are a page of their own with the section names in the shelf's left column, not a dialog.
 - Loading, empty and error states are each built once in `src/components/`.
+
+Password:
+
+- It is set in the page with a one-time code from the server's log, not in Docker. `ADMIN_PASSWORD` is ignored, also for servers that had it.
+- It is changed in the settings with the current one. A forgotten one is reset by a command on the machine.
 
 What is tested, because it would hurt:
 

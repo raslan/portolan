@@ -1,40 +1,27 @@
 import type { Link, PageData } from "@shared/library.ts";
+import { FirstPasswordDialog } from "@/components/first-password-dialog";
 import { LinkDialog } from "@/components/link-dialog";
 import { LoginDialog } from "@/components/login-dialog";
-import { SettingsDialog } from "@/components/settings-dialog";
 
 export type OpenDialog =
-  | { kind: "login"; next?: "settings" }
-  | { kind: "link"; link?: Link }
-  | { kind: "settings" }
-  | undefined;
+  { kind: "login" } | { kind: "first-password" } | { kind: "link"; link?: Link } | undefined;
 
 interface PageDialogsProps {
   page: PageData;
   open: OpenDialog;
-  onChange: (open: OpenDialog) => void;
+  onClose: () => void;
+  onLoggedIn: () => void;
 }
 
 /** Whichever dialog is open over the page. */
-export function PageDialogs({ page, open, onChange }: PageDialogsProps) {
-  const close = () => {
-    onChange(undefined);
-  };
-
+export function PageDialogs({ page, open, onClose, onLoggedIn }: PageDialogsProps) {
   switch (open?.kind) {
     case "login":
-      return (
-        <LoginDialog
-          onClose={close}
-          onLoggedIn={() => {
-            onChange(open.next && { kind: open.next });
-          }}
-        />
-      );
+      return <LoginDialog onClose={onClose} onLoggedIn={onLoggedIn} />;
+    case "first-password":
+      return <FirstPasswordDialog onClose={onClose} onDone={onLoggedIn} />;
     case "link":
-      return <LinkDialog link={open.link} page={page} onClose={close} />;
-    case "settings":
-      return <SettingsDialog page={page} onClose={close} />;
+      return <LinkDialog link={open.link} page={page} onClose={onClose} />;
     case undefined:
       return null;
   }

@@ -7,6 +7,7 @@ import {
   pageData,
   type Place,
 } from "@shared/library.ts";
+import type { FirstPassword, PasswordChange } from "@shared/password.ts";
 import { request } from "@/api/request";
 
 export async function fetchPage(): Promise<PageData> {
@@ -16,6 +17,14 @@ export async function fetchPage(): Promise<PageData> {
 
 export async function logIn(password: string): Promise<void> {
   await request("POST", "/api/login", { password });
+}
+
+export async function setFirstPassword(input: FirstPassword): Promise<void> {
+  await request("POST", "/api/password", input);
+}
+
+export async function changePassword(input: PasswordChange): Promise<void> {
+  await request("PUT", "/api/password", input);
 }
 
 export async function logOut(): Promise<void> {

@@ -23,7 +23,9 @@ test("no route changes anything without a login", async () => {
   const id = library.links.add(jellyfin);
 
   const changing = app.routes.filter(
-    ({ method, path }) => !["GET", "HEAD", "ALL"].includes(method) && path !== "/api/login",
+    ({ method, path }) =>
+      !["GET", "HEAD", "ALL"].includes(method) &&
+      !["POST /api/login", "POST /api/password"].includes(`${method} ${path}`),
   );
   expect(changing.length).toBeGreaterThan(3);
   for (const { method, path } of changing) {

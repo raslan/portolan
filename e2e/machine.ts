@@ -7,11 +7,13 @@ import { join } from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 import { type LinkInput, pageData } from "../shared/library.ts";
 
-const PASSWORD = "correct horse";
+export const PASSWORD = "correct horse";
 
 /** A real server process with its own port and database. */
 export class Machine {
   readonly url: string;
+  /** What the server printed so far. */
+  log = "";
   readonly #port: number;
   readonly #folder: string;
   #process: ChildProcess | undefined;
@@ -26,13 +28,39 @@ export class Machine {
     this.#process = spawn("node", ["server/main.ts"], {
       env: {
         ...process.env,
-        ADMIN_PASSWORD: PASSWORD,
         PORT: String(this.#port),
         DATA_FOLDER: this.#folder,
       },
-      stdio: ["ignore", "ignore", "ignore"],
+      stdio: ["ignore", "pipe", "ignore"],
     });
+    this.#process.stdout?.on("data", (text: Buffer) => (this.log += text.toString()));
     await expect.poll(() => isUp(this.url)).toBe(true);
+  }
+
+  /** The last code in the log for setting a password. */
+  async code(): Promise<string> {
+    const last = () =>
+      this.log
+        .match(/code: \S+/g)
+        ?.at(-1)
+        ?.slice("code: ".length) ?? "";
+    await expect.poll(last).not.toBe("");
+    return last();
+  }
+
+  /** Sets the password without going through the page, for tests about something else. */
+  async setPassword(): Promise<void> {
+    const body = { code: await this.code(), password: PASSWORD };
+    expect((await this.#send("POST", "/api/password", body)).status).toBe(204);
+  }
+
+  /** Runs one of the commands an owner can run on the machine. */
+  async run(command: string): Promise<void> {
+    const env = { ...process.env, DATA_FOLDER: this.#folder };
+    const [code] = (await once(spawn("node", [`server/${command}.ts`], { env }), "exit")) as [
+      number,
+    ];
+    expect(code).toBe(0);
   }
 
   /** Adds links without going through the page, for tests about something else. */
@@ -82,10 +110,12 @@ async function freePort(): Promise<number> {
 }
 
 /** `newMachine()` starts another machine. All of them stop and lose their data after the test. */
-export const test = base.extend<{ newMachine: () => Promise<Machine> }>({
+export const test = base.extend<{
+  newMachine: (state?: { hasPassword: boolean }) => Promise<Machine>;
+}>({
   newMachine: async ({}, use) => {
     const cleanups: (() => Promise<void>)[] = [];
-    await use(async () => {
+    await use(async ({ hasPassword } = { hasPassword: true }) => {
       const folder = await mkdtemp(join(tmpdir(), "start-page-"));
       const machine = new Machine(await freePort(), folder);
       cleanups.push(async () => {
@@ -93,6 +123,7 @@ export const test = base.extend<{ newMachine: () => Promise<Machine> }>({
         await rm(folder, { recursive: true });
       });
       await machine.start();
+      if (hasPassword) await machine.setPassword();
       return machine;
     });
     await Promise.all(cleanups.map((cleanup) => cleanup()));

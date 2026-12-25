@@ -1,6 +1,7 @@
 import { RefreshCwIcon } from "lucide-react";
 import type { ServerDetails } from "@shared/servers.ts";
 import { AddServer } from "@/components/add-server";
+import { ChangePassword } from "@/components/change-password";
 import { DeleteButton } from "@/components/delete-button";
 import { LineForm } from "@/components/line-form";
 import { Loading } from "@/components/loading";
@@ -40,6 +41,7 @@ export function ServerSettings({ thisServer }: { thisServer: string }) {
       </SettingsSection>
       <AddServer ownAddress={self?.address ?? ""} />
       <OwnKey value={key} />
+      <ChangePassword />
     </div>
   );
 }

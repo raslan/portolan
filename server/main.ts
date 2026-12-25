@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { createAppearance } from "./appearance.ts";
-import { type Config, readConfig } from "./config.ts";
+import { type Config, DATABASE_FILE, startupConfig } from "./config.ts";
 import { openIconLibrary } from "./icon-library.ts";
 import { createLibrary } from "./library.ts";
 import { createLogin } from "./login.ts";
@@ -19,8 +19,8 @@ import { createJoining } from "./sync/joining.ts";
 import { createSync, keepSyncing } from "./sync/sync.ts";
 import { createUploads, tidyUploads } from "./uploads.ts";
 
-function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
-  const database = openDatabase(join(DATA_FOLDER, "start-page.db"));
+function start({ DATA_FOLDER, PORT }: Config): void {
+  const database = openDatabase(join(DATA_FOLDER, DATABASE_FILE));
   const settings = openSettings(database);
   const images = openImages(database);
   const machineId = settings.getOrCreate("machine-id", randomUUID);
@@ -33,9 +33,12 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   tidy.sweep();
   store.onChange(tidy.changed);
   const sync = createSync(store, library, uploads);
+  const login = createLogin(settings, secret, (code) => {
+    console.log(`No password is set yet. Open the page and set one with this code: ${code}`);
+  });
   const app = createApp({
     library,
-    login: createLogin(ADMIN_PASSWORD, secret),
+    login,
     icons: openIconLibrary(),
     uploads,
     appearance: createAppearance(settings, images),
@@ -46,6 +49,7 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   // serve() uses node:http unless told otherwise, so the cast only narrows its union type.
   const server = serve({ fetch: app.fetch, port: PORT }, () => {
     console.log(`Start page is running on port ${PORT}`);
+    login.needsPassword();
   }) as Server;
   const stopSync = keepSyncing(store, sync);
 
@@ -67,10 +71,5 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, stop);
 }
 
-const { config, problems } = readConfig(process.env);
-if (config) {
-  start(config);
-} else {
-  for (const problem of problems) console.error(problem);
-  process.exitCode = 1;
-}
+const config = startupConfig();
+if (config) start(config);

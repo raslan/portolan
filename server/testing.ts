@@ -42,9 +42,13 @@ export function testMachine(id = "test-machine", database = openDatabase(":memor
   const library = createLibrary(store, id, settings);
   const uploads = createUploads(images);
   const sync = createSync(store, library, uploads);
+  /** The codes for setting a password that its log would show. */
+  const codes: string[] = [];
+  const login = createLogin(settings, `secret of ${id}`, (code) => codes.push(code));
+  if (login.needsPassword()) login.setFirst(codes.pop() ?? "", PASSWORD);
   const app = createApp({
     library,
-    login: createLogin(PASSWORD, `secret of ${id}`),
+    login,
     icons: createIconLibrary([]),
     uploads,
     appearance: createAppearance(settings, images),
@@ -69,5 +73,5 @@ export function testMachine(id = "test-machine", database = openDatabase(":memor
     return response;
   }
 
-  return { app, database, library, logIn, send, store, sync };
+  return { app, codes, database, library, logIn, send, settings, store, sync };
 }
