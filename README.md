@@ -24,14 +24,6 @@ Behind a reverse proxy, pass on the `Host` and `X-Forwarded-Proto` headers.
 
 Copy the new version into the same folder and run `docker compose up -d --build`. The links are in a Docker volume that is named after the folder, so a folder with another name starts empty.
 
-### From the version called "start page"
-
-Your links stay. Three things change:
-
-- Add `--remove-orphans` this one time, because the old container still uses the port: `docker compose up -d --build --remove-orphans`. If you forgot it, run `docker compose down --remove-orphans` first, and then the usual command.
-- `ADMIN_PASSWORD` is not used any more. Each server asks for a new password with a code from its log. You can delete `.env`.
-- All servers now show the same background. If yours had different ones, the server you update last decides. The others lose theirs.
-
 ## Several servers
 
 Run it on each machine as above. Then open one of them, go to Settings, Servers, and add the others with their address and the API key from their own settings. They all find each other from there, and any of them works while others are off.
@@ -65,7 +57,7 @@ What is in the backup comes back as it was, on all servers, also what was delete
 If the restore says that the data on the server is damaged, move it away after `docker compose stop`, and then restore:
 
 ```sh
-docker compose run --rm portolan mv /data/start-page.db /data/damaged.db
+docker compose run --rm portolan mv /data/portolan.db /data/damaged.db
 ```
 
 **On a new machine**, the same commands put everything in place, with the old password, theme and keys. The machine then is the server the backup was made on, so do this only when that server is gone. If other servers still run, you don't need a backup: start a new server and add it to them.

@@ -12,7 +12,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const sendTo = (to: Machine, key: string, sender: string) =>
   to.app.request("/sync/exchange", {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "X-Start-Page-Server": sender },
+    headers: { Authorization: `Bearer ${key}`, "X-Portolan-Server": sender },
     body: JSON.stringify(to.store.content()),
   });
 

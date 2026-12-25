@@ -33,7 +33,7 @@ function start({ DATA_FOLDER, PORT }: Config): void {
   const tidy = tidyUploads(images, library);
   tidy.sweep();
   store.onChange(tidy.changed);
-  const background = createBackground(store, settings, images);
+  const background = createBackground(store, images);
   const sync = createSync(store, library, uploads, background);
   const login = createLogin(settings, secret, (code) => {
     console.log(`No password is set yet. Open the page and set one with this code: ${code}`);

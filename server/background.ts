@@ -2,7 +2,6 @@ import { download } from "./download.ts";
 import { isBackgroundName, isNamedAfter, prepareBackground } from "./image-files.ts";
 import type { Image, ImageStore } from "./storage/image-store.ts";
 import type { LibraryStore } from "./storage/library-store.ts";
-import type { Settings } from "./storage/settings.ts";
 
 export const LARGEST_BACKGROUND = 25 * 1024 * 1024;
 
@@ -11,7 +10,7 @@ const CHOICE = "background";
 /** The picture behind the page, which all servers share. */
 export type Background = ReturnType<typeof createBackground>;
 
-export function createBackground(library: LibraryStore, settings: Settings, images: ImageStore) {
+export function createBackground(library: LibraryStore, images: ImageStore) {
   /** The name of the picture in use, or empty for none. It ends up in HTML, so its form is checked. */
   function chosen(): string {
     const name = library.rows("choices").find((choice) => choice.id === CHOICE)?.value ?? "";
@@ -39,10 +38,6 @@ export function createBackground(library: LibraryStore, settings: Settings, imag
     return path();
   }
 
-  // Before backgrounds were shared, each server kept the name of its own here.
-  const own = settings.get("background");
-  if (own && images.has(own)) choose(own);
-  settings.remove("background");
   tidy();
   library.onChange(tidy);
 

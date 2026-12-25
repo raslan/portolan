@@ -1,9 +1,8 @@
 import sharp from "sharp";
 import { expect, test } from "vitest";
 import { savedBackground } from "../../shared/appearance.ts";
-import { createBackground } from "../background.ts";
 import type { testMachine } from "../testing.ts";
-import { add, group, off, restart, settle, start } from "./test-machines.ts";
+import { add, group, off, settle, start } from "./test-machines.ts";
 
 type Machine = ReturnType<typeof testMachine>;
 
@@ -77,34 +76,6 @@ test("a server that joins takes over the group's background, and keeps it when r
   await upload(nas, "blue");
   await settle();
   expect(await shown(pi)).toBe(teal);
-});
-
-test("after an update, the server that is updated last decides on the background", async () => {
-  const { nas, pi } = await group();
-  /** Puts a machine back to how it kept its background before they were shared. */
-  const asBefore = async (machine: Machine, colour: string) => {
-    const name = (await upload(machine, colour)).slice("/backgrounds/".length);
-    const image = machine.images.read(name);
-    await machine.send("DELETE", "/api/appearance/background");
-    if (image) machine.images.save(image);
-    machine.settings.set("background", name);
-    return `/backgrounds/${name}`;
-  };
-  const teal = await asBefore(nas, "teal");
-  const newNas = await restart("nas");
-  await settle();
-  expect(await shown(newNas)).toBe(teal);
-  const red = await asBefore(pi, "red");
-  const newPi = await restart("pi");
-  await settle();
-  expect([await shown(newNas), await shown(newPi)]).toEqual([red, red]);
-  expect(newPi.settings.get("background")).toBeUndefined();
-
-  const third = await upload(newNas, "blue");
-  await settle();
-  createBackground(newPi.store, newPi.settings, newPi.images);
-  await settle();
-  expect(await shown(newPi)).toBe(third);
 });
 
 test("a name that is not a background's does not reach the page", async () => {

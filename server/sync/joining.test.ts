@@ -196,7 +196,7 @@ test("a server that left is not taken back by one that still has its removal", a
     method: "POST",
     headers: {
       Authorization: `Bearer ${tower.library.servers.self().key}`,
-      "X-Start-Page-Server": "pi",
+      "X-Portolan-Server": "pi",
     },
     body: left,
   });

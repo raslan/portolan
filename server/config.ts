@@ -7,8 +7,8 @@ const environment = z.object({
 
 export type Config = z.infer<typeof environment>;
 
-/** The file in the data folder that holds everything. It keeps its first name, so old data is found. */
-export const DATABASE_FILE = "start-page.db";
+/** The file in the data folder that holds everything. */
+export const DATABASE_FILE = "portolan.db";
 
 /** Reads the environment this process was started with. Says what is wrong and fails if it is. */
 export function startupConfig(): Config | undefined {

@@ -63,7 +63,7 @@ test("sync needs the key, and a sender that is in the list", async () => {
   const exchange = (key: string, sender: string) =>
     nas.app.request("/sync/exchange", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "X-Start-Page-Server": sender },
+      headers: { Authorization: `Bearer ${key}`, "X-Portolan-Server": sender },
       body: JSON.stringify([
         [{}, "", 0],
         [{}, "", 0],
@@ -130,7 +130,7 @@ const sendAsPi = (to: Awaited<ReturnType<typeof start>>, content: string) =>
     method: "POST",
     headers: {
       Authorization: `Bearer ${to.library.servers.self().key}`,
-      "X-Start-Page-Server": "pi",
+      "X-Portolan-Server": "pi",
     },
     body: content,
   });

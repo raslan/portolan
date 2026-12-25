@@ -7,8 +7,6 @@ type Setting =
   | "password"
   | "theme"
   | "font"
-  /** Only on a server that has not started since backgrounds are shared, see background.ts. */
-  | "background"
   /** Keys this machine renewed, still accepted for a while. Secret. JSON, see servers.ts. */
   | "retired-keys"
   /** Joins this machine started and has not seen end. JSON, see sync/pending-joins.ts. */

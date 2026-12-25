@@ -14,8 +14,6 @@ Theme, font and background. The theme and font belong to one machine and do not 
 
 **The shared list holds the background's name, and each machine copies the picture** from another one after an exchange. Until it has arrived, the page shows none. The name is made from the content, so a copy can be checked. The name comes from other machines and ends up inside HTML, so one of another form counts as no background.
 
-**A server that has not started since backgrounds are shared puts its own in the list once**, in `server/background.ts`. So the server that is updated last decides, as agreed with the owner.
-
 **Only the background in use is served from `/backgrounds/`.** Uploaded icons are kept in the same table, and an SVG must not be reachable without the headers in `server/routes/icons.ts`.
 
 **The background is a fixed element, not `background-attachment: fixed`**, which iOS does not support. A layer of the theme's own background colour covers the picture so that names stay readable with any picture.

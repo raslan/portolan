@@ -58,13 +58,9 @@ Backup:
 
 - A command makes the backup while the server runs. A restore brings back everything in it on all servers, and keeps what was added since. On a new machine it puts everything in place, password included.
 
-Name:
-
-- It was called "start page". The database file and the header between servers keep that name, so that old data is found and servers of different versions still sync. `compose.yml` sets no project name, because that would give the data volume another name.
-
 Password:
 
-- It is set in the page with a one-time code from the server's log, not in Docker. `ADMIN_PASSWORD` is ignored, also for servers that had it.
+- It is set in the page with a one-time code from the server's log, not in Docker.
 - It is changed in the settings with the current one. A forgotten one is reset by a command on the machine.
 
 What is tested, because it would hurt:

@@ -3,11 +3,8 @@ import { syncedTables } from "../../shared/library.ts";
 import { isOrderKey } from "../order.ts";
 import { type LibraryContent, libraryContent } from "../storage/mergeable-content.ts";
 
-/**
- * The header with the id of the machine that sends a request. Its key goes in Authorization. It
- * keeps its first name, so that servers of different versions still sync while they are updated.
- */
-export const SENDER = "X-Start-Page-Server";
+/** The header with the id of the machine that sends a request. Its key goes in Authorization. */
+export const SENDER = "X-Portolan-Server";
 
 /** The status that tells another machine that it was removed. Used for nothing else. */
 export const REMOVED = 410;
@@ -53,7 +50,7 @@ export const introduction = z.object({
   /** The ids of those servers, itself included. */
   members: z.array(filled),
   /** The ids of servers that may have taken over its list, without it having heard so. */
-  awaits: z.array(filled).default([]),
+  awaits: z.array(filled),
 });
 
 /** Asks a machine to give up its own list for this one. */

@@ -43,7 +43,7 @@ export function testMachine(id = "test-machine", database = openDatabase(":memor
   settings.getOrCreate("machine-id", () => id);
   const library = createLibrary(store, id, settings);
   const uploads = createUploads(images);
-  const background = createBackground(store, settings, images);
+  const background = createBackground(store, images);
   const sync = createSync(store, library, uploads, background);
   /** The codes for setting a password that its log would show. */
   const codes: string[] = [];
