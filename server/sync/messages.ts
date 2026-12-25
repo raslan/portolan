@@ -52,6 +52,8 @@ export const introduction = z.object({
   servers: z.number(),
   /** The ids of those servers, itself included. */
   members: z.array(filled),
+  /** The ids of servers that may have taken over its list, without it having heard so. */
+  awaits: z.array(filled).default([]),
 });
 
 /** Asks a machine to give up its own list for this one. */

@@ -62,6 +62,12 @@ docker compose up -d
 
 What is in the backup comes back as it was, on all servers, also what was deleted or changed since. Links you added later stay. The servers, keys, passwords, themes and fonts are not touched.
 
+If the restore says that the data on the server is damaged, move it away after `docker compose stop`, and then restore:
+
+```sh
+docker compose run --rm portolan mv /data/start-page.db /data/damaged.db
+```
+
 **On a new machine**, the same commands put everything in place, with the old password, theme and keys. The machine then is the server the backup was made on, so do this only when that server is gone. If other servers still run, you don't need a backup: start a new server and add it to them.
 
 ## Develop

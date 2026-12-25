@@ -135,3 +135,68 @@ test("a server whose own address was lost gets it back when it is added again", 
   expect(addresses(nas)).toMatchObject({ nas: "http://nas" });
   expect(addresses(pi)).toMatchObject({ nas: "http://nas" });
 });
+
+test("a retry that is refused does not turn the join around", async () => {
+  const nas = await start("nas", "Jellyfin");
+  await start("pi", "Old one");
+  lost.add("/sync/join");
+  await add("nas", "pi", { mayReplace: { id: "pi", links: 1 } });
+  const typo = await add("nas", "pi", { thisAddress: "http://nowhere" });
+  expect(failure.parse(await typo.json()).message).toContain("can't reach nas");
+
+  expect((await add("nas", "pi")).status).toBe(204);
+  expect(linkNames(nas)).toEqual(["Jellyfin"]);
+  expect(serverNames(nas).sort()).toEqual(["nas", "pi"]);
+});
+
+test.each([["nas alone"], ["nas in a group"]])(
+  "a join whose answer is lost can be finished from the other server, with %s",
+  async (kind) => {
+    const nas = await start("nas", "Jellyfin");
+    const inGroup = kind === "nas in a group";
+    if (inGroup) {
+      await start("tower");
+      await add("nas", "tower");
+    }
+    const pi = await start("pi", "Old one");
+    lost.add("/sync/join");
+    await add("nas", "pi", { mayReplace: { id: "pi", links: 1 } });
+    nas.library.links.add(linkCalled("Added since"));
+
+    expect((await add("pi", "nas")).status).toBe(204);
+    await settle();
+    for (const machine of [nas, pi]) {
+      expect(linkNames(machine)).toEqual(["Jellyfin", "Added since"]);
+      expect(serverNames(machine).sort()).toEqual(inGroup ? ["nas", "pi", "tower"] : ["nas", "pi"]);
+    }
+  },
+);
+
+test("an unfinished join is forgotten by a server that is removed from its group", async () => {
+  const nas = await start("nas", "Jellyfin");
+  const tower = await start("tower");
+  await add("nas", "tower");
+  await start("pi");
+  lost.add("/sync/join");
+  await add("nas", "pi");
+  tower.library.servers.remove("nas");
+  await settle();
+  expect(serverNames(nas)).toEqual(["nas"]);
+
+  const asked = await add("nas", "pi");
+  expect(failure.parse(await asked.json()).replaces).toMatchObject({ id: "nas", links: 1 });
+  expect(linkNames(nas)).toEqual(["Jellyfin"]);
+});
+
+test("a key renewed before the retry stays the one that works", async () => {
+  const nas = await start("nas", "Jellyfin");
+  const pi = await start("pi");
+  lost.add("/sync/welcome");
+  await add("pi", "nas");
+  pi.library.servers.renewKey();
+  const { key } = pi.library.servers.self();
+
+  expect((await add("pi", "nas")).status).toBe(204);
+  expect(pi.library.servers.self().key).toBe(key);
+  expect(nas.library.servers.others()).toMatchObject([{ id: "pi", key }]);
+});

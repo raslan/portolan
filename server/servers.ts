@@ -119,6 +119,8 @@ export function createServers(library: LibraryStore, thisServer: string, setting
      * others as deleted could reach a machine that is still in the group and remove them there.
      */
     leave: (me: Server): void => {
+      // An unfinished join was one to the group that this server is not in any more.
+      settings.remove("pending-joins");
       library.startOver("servers", [entry(library, me)]);
     },
     /** The change that puts a server in the list, under another name if its own is taken. */

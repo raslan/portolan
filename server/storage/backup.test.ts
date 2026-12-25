@@ -150,3 +150,22 @@ test("a file that is no backup, or a server that still runs, changes nothing", a
   expect(linkNames(machine)).toEqual(["Jellyfin"]);
   expect(existsSync(backup)).toBe(true);
 });
+
+test("a damaged database is not taken for a running server, and can be moved away", async () => {
+  const nas = await start("nas", "Jellyfin");
+  const path = join(folder, "here.db");
+  const whole = makeBackup(nas.database);
+  writeFileSync(path, whole.slice(0, whole.length / 2));
+  const backup = backupOf(nas);
+  expect(() => restoreBackup(backup, path)).toThrow("damaged");
+
+  const odd = openDatabase(join(folder, "odd.db"));
+  odd.exec("INSERT INTO documents VALUES ('library', '{}')");
+  odd.close();
+  expect(() => restoreBackup(backup, join(folder, "odd.db"))).toThrow("damaged");
+
+  rmSync(path);
+  writeFileSync(`${path}-wal`, "left behind");
+  expect(restoreBackup(backup, path)).toBe("replaced");
+  expect(existsSync(`${path}-wal`)).toBe(false);
+});

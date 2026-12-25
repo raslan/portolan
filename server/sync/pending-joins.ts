@@ -33,6 +33,11 @@ export function createPendingJoins(settings: Settings) {
       const isRecent = Date.now() - join.startedAt < AGREED_FOR;
       return { newcomer: join.newcomer, agreed: isRecent ? join.agreed : 0 };
     },
+    /** The ids of the servers that may have taken over the list of this one already. */
+    awaited: (): string[] =>
+      Object.entries(read())
+        .filter(([, { newcomer }]) => newcomer === "them")
+        .map(([id]) => id),
     remember(id: string, join: PendingJoin): void {
       save({ ...read(), [id]: { ...join, startedAt: Date.now() } });
     },

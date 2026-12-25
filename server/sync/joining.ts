@@ -32,7 +32,7 @@ interface Step {
 export function createJoining(store: LibraryStore, library: Library, settings: Settings) {
   const machine: Machine = { store, library, pending: createPendingJoins(settings) };
   return {
-    introduce: (): Introduction => introduce(library),
+    introduce: (): Introduction => introduce(machine),
 
     /** Adds the server at an address: it joins this group, or this server joins its group. */
     add: (input: AddServerInput): Promise<void> => addServer(machine, input),
@@ -50,13 +50,14 @@ export function createJoining(store: LibraryStore, library: Library, settings: S
   };
 }
 
-function introduce({ links, servers }: Library): Introduction {
+function introduce({ library: { links, servers }, pending }: Machine): Introduction {
   return {
     id: servers.thisServer,
     name: servers.self().name,
     links: links.list().length,
     servers: servers.all().length,
     members: servers.all().map((server) => server.id),
+    awaits: pending.awaited(),
   };
 }
 
@@ -67,7 +68,7 @@ async function addServer(
   const { library, pending } = machine;
   const access = { address: new URL(address).origin, key };
   const other = otherServer(access, library.servers.thisServer);
-  const [us, them] = [introduce(library), await other.introduce()];
+  const [us, them] = [introduce(machine), await other.introduce()];
   if (us.id === them.id) throw new GroupProblem("This is the address of this server itself.");
   if (listsEachOther(us, them)) {
     machine.store.merge(await other.exchange(machine.store.content()));
@@ -76,11 +77,9 @@ async function addServer(
     return;
   }
 
-  // The other server lists this one only if it did its part of an earlier join.
-  const didItsPart = them.members.includes(us.id);
-  const earlier = didItsPart ? pending.find(them.id) : undefined;
+  const { isHalfDone, earlier } = findUnfinished(us, them, pending);
   const { newcomer, agreed } = decide(us, them, earlier, mayReplace);
-  if (newcomer === us || !didItsPart) requirePermission(newcomer, agreed);
+  if (newcomer === us || !isHalfDone) requirePermission(newcomer, agreed);
   pending.remember(them.id, { newcomer: newcomer === us ? "us" : "them", agreed });
   const from = { ...library.servers.self(), address: new URL(thisAddress).origin };
   const step: Step = { other, access, from, thisAddress, agreed };
@@ -88,21 +87,19 @@ async function addServer(
     if (newcomer === us) await welcomeUs(machine, step);
     else await joinThem(machine, step, them);
   } catch (error) {
-    // After a lost answer it is not known whether the other server did its part. Asking again settles it.
-    if (!(error instanceof ServerUnreachable)) pending.forget(them.id);
+    // Without an answer, or once one of the two did its part, only asking again settles it.
+    if (!isHalfDone && !(error instanceof ServerUnreachable)) pending.forget(them.id);
     throw error;
   }
   pending.forget(them.id);
 }
 
 /** This machine is the newcomer: the group takes it in, then this machine takes over its list. */
-async function welcomeUs(
-  { store, library, pending }: Machine,
-  { other, access, from, agreed }: Step,
-): Promise<void> {
+async function welcomeUs(machine: Machine, { other, access, from, agreed }: Step): Promise<void> {
+  const { store, pending } = machine;
   const content = await other.welcome({ newcomer: from, address: access.address });
   try {
-    requireReplaceable(library, agreed);
+    requireReplaceable(machine, agreed);
     store.replace(content, []);
     pending.forgetAll();
   } catch (error) {
@@ -125,12 +122,18 @@ async function joinThem(
 }
 
 async function acceptJoin(
-  { store, library, pending }: Machine,
+  machine: Machine,
   { content, from, entry, mayReplace }: JoinRequest,
 ): Promise<LibraryContent> {
+  const { store, library, pending } = machine;
   await requireReachable(from, library.servers.self());
-  if (!library.servers.isOther(from.id)) {
-    requireReplaceable(library, mayReplace);
+  const isOurList = store.isLiveIn(content, "servers", library.servers.thisServer);
+  if (isOurList && pending.awaited().includes(from.id)) {
+    // The sender took over the list of this server, which never heard of it. Nothing is replaced.
+    store.merge(content);
+    pending.forget(from.id);
+  } else if (!library.servers.isOther(from.id)) {
+    requireReplaceable(machine, mayReplace);
     const { id, key } = library.servers.self();
     store.replace(content, [
       { table: "servers", id, cells: { ...entry, key, deleted: false } },
@@ -151,15 +154,34 @@ async function acceptWelcome(
     library.servers.setAddress(library.servers.thisServer, address);
   }
   if (!library.servers.isOther(newcomer.id)) store.save([library.servers.entryFor(newcomer)]);
-  else library.servers.setAddress(newcomer.id, newcomer.address);
+  else {
+    // The key can have been renewed since the first time.
+    const { id, address: reachedAt, key } = newcomer;
+    store.save([{ table: "servers", id, cells: { address: reachedAt, key } }]);
+  }
   return store.content();
 }
 
 /** Asked right before this machine gives up its list, because it may have changed by then. */
-function requireReplaceable(library: Library, mayReplace: number): void {
-  const us = introduce(library);
+function requireReplaceable(machine: Machine, mayReplace: number): void {
+  const us = introduce(machine);
   if (us.servers > 1) throw alreadyGrouped(us);
   requirePermission(us, mayReplace);
+}
+
+/** Whether one of the two did its part of an earlier join, and what that join was. */
+function findUnfinished(
+  us: Introduction,
+  them: Introduction,
+  pending: PendingJoins,
+): { isHalfDone: boolean; earlier: PendingJoin | undefined } {
+  if (them.members.includes(us.id)) return { isHalfDone: true, earlier: pending.find(them.id) };
+  // This server took over their list, and they never heard so. They have nothing to lose.
+  const tookTheirs = us.members.includes(them.id) && them.awaits.includes(us.id);
+  return {
+    isHalfDone: tookTheirs,
+    earlier: tookTheirs ? { newcomer: "them", agreed: 0 } : undefined,
+  };
 }
 
 /** Which server gives up its list. A join started before keeps its newcomer and what was agreed. */

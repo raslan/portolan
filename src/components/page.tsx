@@ -61,7 +61,7 @@ function LoadedPage({ page }: { page: PageData }) {
       page={page}
       wantsToEdit={wantsToEdit}
       onEditingChange={setWantsToEdit}
-      wantsSettings={section !== undefined}
+      wantsSettings={section !== undefined && !logOut.isPending}
       onSettingsChange={(wanted) => {
         openSettings(wanted ? "links" : undefined);
       }}

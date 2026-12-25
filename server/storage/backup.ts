@@ -8,6 +8,8 @@ import { openImages } from "./image-store.ts";
 import { type Change, openLibrary } from "./library-store.ts";
 import { openSettings } from "./settings.ts";
 
+const SQLITE_BUSY = 5;
+
 /** A backup cannot be restored. The message is for the owner. */
 export class CannotRestore extends Error {}
 
@@ -33,8 +35,10 @@ export function makeBackup(database: Database): Uint8Array {
  */
 export function restoreBackup(backup: string, path: string): "replaced" | "put-back" {
   requireBackup(backup);
-  if (existsSync(path)) requireUnused(path);
+  if (existsSync(path)) requireUsable(path);
   if (!existsSync(path) || isUntouched(path)) {
+    // Left behind if the database was moved away. SQLite would mix them into the restored one.
+    for (const ending of ["-wal", "-shm"]) rmSync(path + ending, { force: true });
     renameSync(backup, path);
     return "replaced";
   }
@@ -105,14 +109,19 @@ function requireBackup(path: string): void {
   }
 }
 
-/** Throws while the server runs. It would not notice the change, and overwrite it. */
-function requireUnused(path: string): void {
+/** Throws if the database is damaged, or while the server runs, which would overwrite the change. */
+function requireUsable(path: string): void {
   const database = new DatabaseSync(path);
   try {
     // SQLite allows leaving WAL mode only to the last connection. Opening it again turns it on.
     database.exec("PRAGMA journal_mode = DELETE");
+    sharedRows(database);
   } catch (cause) {
-    throw new CannotRestore("The server is still running. Stop it first.", { cause });
+    const isBusy = cause instanceof Error && "errcode" in cause && cause.errcode === SQLITE_BUSY;
+    const message = isBusy
+      ? "The server is still running. Stop it first."
+      : "The data on this server is damaged. Move it away first, as the README says.";
+    throw new CannotRestore(message, { cause });
   } finally {
     database.close();
   }
