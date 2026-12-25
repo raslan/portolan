@@ -27,4 +27,4 @@ jobs:
       - run: sh scripts/fetch-icons.sh
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm run e2e
-      - run: git log --format=%H | while read -r c; do git log -1 --format=%B "$c" | pnpm exec commitlint || exit 1; done
+      - run: pnpm exec commitlint --from "$(git rev-list --max-parents=0 HEAD | tail -1)"
