@@ -52,6 +52,8 @@
   --text-3xs: 0.625rem;
   --text-3xs--line-height: inherit;
 
+  --tracking-wordmark: 0.2em;
+
   /* From this width of the page, group names have a column of their own: the @shelf: variant. */
   --container-shelf: 40rem;
 

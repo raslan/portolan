@@ -1,4 +1,5 @@
 import { CheckIcon, PencilIcon, PlusIcon, SettingsIcon } from "lucide-react";
+import { Brand } from "@/components/brand";
 import { ScopeSwitcher, type ScopeSwitcherProps } from "@/components/scope-switcher";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ interface TopBarProps {
 export function TopBar({ search, view, scope, onOpenSettings, ...edit }: TopBarProps) {
   return (
     <header className="flex flex-wrap items-center gap-2 @md:gap-3">
+      <Brand />
       <SearchBox {...search} />
       <ViewControls {...view} />
       <ScopeSwitcher {...scope} />
