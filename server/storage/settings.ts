@@ -8,7 +8,9 @@ type Setting =
   /** The name of the background image. Empty means none. */
   | "background"
   /** Keys this machine renewed, still accepted for a while. Secret. JSON, see servers.ts. */
-  | "retired-keys";
+  | "retired-keys"
+  /** Joins this machine started and has not seen end. JSON, see sync/pending-joins.ts. */
+  | "pending-joins";
 
 /** What belongs to this machine only and never syncs. */
 export interface Settings {

@@ -39,7 +39,7 @@ function start({ ADMIN_PASSWORD, DATA_FOLDER, PORT }: Config): void {
     icons: openIconLibrary(),
     uploads,
     appearance: createAppearance(settings, images),
-    joining: createJoining(store, library),
+    joining: createJoining(store, library, settings),
     sync,
     html: readFileSync(join(BUILT_PAGE, "index.html"), "utf8"),
   });

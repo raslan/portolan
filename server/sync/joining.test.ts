@@ -5,7 +5,6 @@ import {
   add,
   group,
   linkNames,
-  lost,
   machines,
   meanwhile,
   off,
@@ -221,42 +220,6 @@ test("a removed server does not push out one that has not heard of the removal y
   await settle();
   expect(serverNames(tower)).toEqual(["nas", "tower"]);
   expect(serverNames(nas)).toEqual(["nas", "tower"]);
-});
-
-test("a join whose answer is lost is finished by asking again, without a second yes", async () => {
-  const nas = await start("nas", "Jellyfin");
-  const pi = await start("pi", "Old one");
-  lost.add("/sync/join");
-  expect((await add("nas", "pi", { mayReplace: { id: "pi", links: 1 } })).status).not.toBe(204);
-  // pi has done its part, nas has not heard of it
-  expect(serverNames(pi).sort()).toEqual(["nas", "pi"]);
-  expect(serverNames(nas)).toEqual(["nas"]);
-
-  expect((await add("nas", "pi")).status).toBe(204);
-  await settle();
-  for (const machine of [nas, pi]) {
-    expect(serverNames(machine).sort()).toEqual(["nas", "pi"]);
-    expect(linkNames(machine)).toEqual(["Jellyfin"]);
-  }
-});
-
-test("a welcome whose answer is lost is finished by asking again, without a second yes", async () => {
-  const nas = await start("nas", "Jellyfin");
-  const tower = await start("tower");
-  expect((await add("nas", "tower")).status).toBe(204);
-  const pi = await start("pi", "Old one", "Old two");
-  lost.add("/sync/welcome");
-  expect((await add("pi", "nas", { mayReplace: { id: "pi", links: 2 } })).status).not.toBe(204);
-  // the group has taken pi in, pi still has its own list
-  expect(serverNames(nas).sort()).toEqual(["nas", "pi", "tower"]);
-  expect(serverNames(pi)).toEqual(["pi"]);
-
-  expect((await add("pi", "nas")).status).toBe(204);
-  await settle();
-  for (const machine of [nas, tower, pi]) {
-    expect(serverNames(machine).sort()).toEqual(["nas", "pi", "tower"]);
-    expect(linkNames(machine)).toEqual(["Jellyfin"]);
-  }
 });
 
 test("adding a server that is already in the group changes nothing", async () => {

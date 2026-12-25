@@ -40,6 +40,14 @@ export async function start(name: string, ...links: string[]): Promise<Machine> 
   return machine;
 }
 
+/** Stops a machine and starts it again with what it had saved. */
+export async function restart(name: string): Promise<Machine> {
+  const machine = testMachine(name, machines.get(name)?.database);
+  machines.set(name, machine);
+  await machine.logIn();
+  return machine;
+}
+
 export async function add(to: string, name: string, more: object = {}): Promise<Response> {
   const [there, other] = [machines.get(to), machines.get(name)];
   if (!there || !other) throw new Error("No such machine");

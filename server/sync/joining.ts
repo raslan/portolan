@@ -4,20 +4,18 @@ import { GroupProblem, LosesLinks, ServerUnreachable } from "../errors.ts";
 import type { Library } from "../library.ts";
 import type { LibraryStore } from "../storage/library-store.ts";
 import type { LibraryContent } from "../storage/mergeable-content.ts";
+import type { Settings } from "../storage/settings.ts";
 import type { Introduction, JoinRequest, WelcomeRequest } from "./messages.ts";
 import { otherServer } from "./other-server.ts";
+import { createPendingJoins, type PendingJoin, type PendingJoins } from "./pending-joins.ts";
 
 /** Bringing servers together. The newcomer always takes over the list of the group. */
 export type Joining = ReturnType<typeof createJoining>;
 
-/** A join this machine started and has not seen end: who is the newcomer, and what was agreed. */
-type Pending = { newcomer: "us" | "them"; agreed: number };
-
 interface Machine {
   store: LibraryStore;
   library: Library;
-  /** Kept while this process runs, by the id of the other server. A retry finishes the same join. */
-  pending: Map<string, Pending>;
+  pending: PendingJoins;
 }
 
 /** One join from this machine to another server. */
@@ -31,8 +29,8 @@ interface Step {
   agreed: number;
 }
 
-export function createJoining(store: LibraryStore, library: Library) {
-  const machine: Machine = { store, library, pending: new Map() };
+export function createJoining(store: LibraryStore, library: Library, settings: Settings) {
+  const machine: Machine = { store, library, pending: createPendingJoins(settings) };
   return {
     introduce: (): Introduction => introduce(library),
 
@@ -74,14 +72,16 @@ async function addServer(
   if (listsEachOther(us, them)) {
     machine.store.merge(await other.exchange(machine.store.content()));
     library.servers.setAddress(library.servers.thisServer, thisAddress);
-    pending.delete(them.id);
+    pending.forget(them.id);
     return;
   }
 
-  const { newcomer, agreed } = decide(us, them, pending.get(them.id), mayReplace);
-  // A join the other server has already done is not asked about again.
-  if (newcomer === us || !them.members.includes(us.id)) requirePermission(newcomer, agreed);
-  pending.set(them.id, { newcomer: newcomer === us ? "us" : "them", agreed });
+  // The other server lists this one only if it did its part of an earlier join.
+  const didItsPart = them.members.includes(us.id);
+  const earlier = didItsPart ? pending.find(them.id) : undefined;
+  const { newcomer, agreed } = decide(us, them, earlier, mayReplace);
+  if (newcomer === us || !didItsPart) requirePermission(newcomer, agreed);
+  pending.remember(them.id, { newcomer: newcomer === us ? "us" : "them", agreed });
   const from = { ...library.servers.self(), address: new URL(thisAddress).origin };
   const step: Step = { other, access, from, thisAddress, agreed };
   try {
@@ -89,21 +89,22 @@ async function addServer(
     else await joinThem(machine, step, them);
   } catch (error) {
     // After a lost answer it is not known whether the other server did its part. Asking again settles it.
-    if (!(error instanceof ServerUnreachable)) pending.delete(them.id);
+    if (!(error instanceof ServerUnreachable)) pending.forget(them.id);
     throw error;
   }
-  pending.delete(them.id);
+  pending.forget(them.id);
 }
 
 /** This machine is the newcomer: the group takes it in, then this machine takes over its list. */
 async function welcomeUs(
-  { store, library }: Machine,
+  { store, library, pending }: Machine,
   { other, access, from, agreed }: Step,
 ): Promise<void> {
   const content = await other.welcome({ newcomer: from, address: access.address });
   try {
     requireReplaceable(library, agreed);
     store.replace(content, []);
+    pending.forgetAll();
   } catch (error) {
     await other.withdraw();
     throw error;
@@ -124,14 +125,19 @@ async function joinThem(
 }
 
 async function acceptJoin(
-  { store, library }: Machine,
+  { store, library, pending }: Machine,
   { content, from, entry, mayReplace }: JoinRequest,
 ): Promise<LibraryContent> {
   await requireReachable(from, library.servers.self());
   if (!library.servers.isOther(from.id)) {
     requireReplaceable(library, mayReplace);
     const { id, key } = library.servers.self();
-    store.replace(content, [{ table: "servers", id, cells: { ...entry, key, deleted: false } }]);
+    store.replace(content, [
+      { table: "servers", id, cells: { ...entry, key, deleted: false } },
+      // The sender may not have stored its own address yet, and may never hear this answer.
+      { table: "servers", id: from.id, cells: { address: from.address } },
+    ]);
+    pending.forgetAll();
   }
   return store.content();
 }
@@ -145,6 +151,7 @@ async function acceptWelcome(
     library.servers.setAddress(library.servers.thisServer, address);
   }
   if (!library.servers.isOther(newcomer.id)) store.save([library.servers.entryFor(newcomer)]);
+  else library.servers.setAddress(newcomer.id, newcomer.address);
   return store.content();
 }
 
@@ -159,7 +166,7 @@ function requireReplaceable(library: Library, mayReplace: number): void {
 function decide(
   us: Introduction,
   them: Introduction,
-  earlier: Pending | undefined,
+  earlier: PendingJoin | undefined,
   mayReplace: AddServerInput["mayReplace"],
 ): { newcomer: Introduction; agreed: number } {
   const newcomer = earlier

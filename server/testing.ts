@@ -31,12 +31,15 @@ export function testLibrary() {
   );
 }
 
-/** A whole server in memory. `id` tells machines apart in tests with several. */
-export function testMachine(id = "test-machine") {
-  const database = openDatabase(":memory:");
+/**
+ * A whole server in memory. `id` tells machines apart in tests with several. Given the database of
+ * an earlier one, it is that machine after a restart.
+ */
+export function testMachine(id = "test-machine", database = openDatabase(":memory:")) {
   const images = openImages(database);
   const store = openLibrary(database, id);
-  const library = createLibrary(store, id, openSettings(database));
+  const settings = openSettings(database);
+  const library = createLibrary(store, id, settings);
   const uploads = createUploads(images);
   const sync = createSync(store, library, uploads);
   const app = createApp({
@@ -44,8 +47,8 @@ export function testMachine(id = "test-machine") {
     login: createLogin(PASSWORD, `secret of ${id}`),
     icons: createIconLibrary([]),
     uploads,
-    appearance: createAppearance(openSettings(database), images),
-    joining: createJoining(store, library),
+    appearance: createAppearance(settings, images),
+    joining: createJoining(store, library, settings),
     sync,
     html: readFileSync("index.html", "utf8"),
   });
