@@ -1,6 +1,7 @@
 *
 !components.json
 !index.html
+!LICENSE
 !package.json
 !pnpm-lock.yaml
 !public

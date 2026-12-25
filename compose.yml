@@ -1,7 +1,8 @@
+name: portolan
+
 services:
   portolan:
-    build: .
-    image: portolan
+    image: ghcr.io/raslan/portolan:latest
     restart: unless-stopped
     ports:
       - "8420:8420"

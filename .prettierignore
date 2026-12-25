@@ -1,3 +1,6 @@
 pnpm-lock.yaml
 design-kit/
 icons/
+# Written by release-please, in its own format.
+CHANGELOG.md
+.release-please-manifest.json

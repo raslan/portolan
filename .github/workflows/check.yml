@@ -1,6 +1,9 @@
-name: check
+name: Checks
 on:
   push:
+    branches:
+      - develop
+      - main
   pull_request:
 
 permissions:

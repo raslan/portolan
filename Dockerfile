@@ -1,4 +1,5 @@
-FROM node:24-alpine AS base
+# Everything runs on the machine that builds, so an image for ARM needs no emulation.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS base
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
@@ -9,12 +10,15 @@ COPY . .
 RUN pnpm run build
 
 FROM base AS libraries
-RUN pnpm install --frozen-lockfile --prod
+ARG TARGETARCH
+# sharp has a part for each kind of processor, so ask for the one that runs the image.
+RUN pnpm install --frozen-lockfile --prod --os=linux --libc=musl \
+  --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")"
 
-FROM alpine/git AS icons
+FROM --platform=$BUILDPLATFORM alpine/git AS icons
 WORKDIR /app
 COPY scripts/fetch-icons.sh ./
-RUN sh fetch-icons.sh
+RUN sh fetch-icons.sh && mkdir /data
 
 FROM node:24-alpine
 WORKDIR /app
@@ -22,10 +26,10 @@ ENV NODE_ENV=production DATA_FOLDER=/data
 COPY --from=icons /app/icons icons
 COPY --from=libraries /app/node_modules node_modules
 COPY --from=build /app/dist dist
-COPY package.json ./
+COPY package.json LICENSE ./
 COPY shared shared
 COPY server server
-RUN mkdir /data && chown node:node /data
+COPY --from=icons --chown=node:node /data /data
 VOLUME /data
 USER node
 EXPOSE 8420
