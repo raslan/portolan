@@ -2,7 +2,7 @@
 
 A self-hosted page of links that runs on several machines and keeps itself in sync.
 
-After cloning, run `pnpm install` and `git config core.hooksPath .githooks`, or the commit checks do not run. The secrets check needs Docker.
+After cloning, do the setup under Development in the README. Without `git config core.hooksPath .githooks` the commit checks do not run. The secrets check needs Docker.
 
 `pnpm run check` runs every check except tests and secrets. `pnpm test` runs the tests. The browser tests (`pnpm run build && pnpm run e2e`) run in CI, and by hand after a piece of work.
 
@@ -66,9 +66,12 @@ Password:
 
 Releases:
 
-- Work goes to `develop`, which publishes the image as `nightly`. On `main`, release-please keeps a pull request open with the next version, and merging it publishes that version and `latest`.
+- Work goes to `develop`, which publishes the image as `nightly`. On `main`, release-please keeps a pull request open with the next version, and merging it publishes that version and `latest`. Pull `develop` before starting, because a release is merged back into it.
+- The commit type decides the version: `fix` is a patch, `feat` a minor one, and a `!` after the type a major one. The subjects of `feat` and `fix` are the public changelog, so write them for someone who uses the page. `package.json`'s version and `CHANGELOG.md` are never edited by hand.
+- Other people run released versions. Data saved by a release has to open in every later one, and servers of two versions have to sync, because they are updated one at a time. `docs/areas/sync.md` says what that means for the messages.
+- The repository is public. No real addresses, names or keys in code, tests, screenshots or commit messages.
 - The image is for amd64 and arm64. Nothing in the `Dockerfile` runs on the target processor, so building needs no emulation. Keep it that way.
-- `compose.yml` sets the project name, so the data volume does not depend on the folder.
+- `compose.yml` sets the project name, so the data volume does not depend on the folder. The README shows the whole file, so change both.
 
 What is tested, because it would hurt:
 

@@ -1,6 +1,6 @@
 # Look
 
-Read before touching: `shared/appearance.ts`, `server/appearance.ts`, `server/background.ts`, `server/image-files.ts`, `server/download.ts`, `server/routes/appearance.ts`, `src/api/appearance.ts`, `src/lib/look.ts`, `src/hooks/use-look.ts`, `src/components/look-settings.tsx`, `src/themes/`, `src/index.css`, `index.html`
+Read before touching: `shared/appearance.ts`, `server/appearance.ts`, `server/background.ts`, `server/image-files.ts`, `server/download.ts`, `server/routes/appearance.ts`, `src/api/appearance.ts`, `src/lib/look.ts`, `src/hooks/use-look.ts`, `src/components/look-settings.tsx`, `src/components/brand.tsx`, `src/themes/`, `src/index.css`, `index.html`
 
 Theme, font and background. The theme and font belong to one machine and do not sync. The background is shared by all.
 

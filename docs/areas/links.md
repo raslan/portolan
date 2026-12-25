@@ -24,6 +24,6 @@ Links, with their scopes, categories, order and icons.
 
 **An icon's name is also its path below `/icons/`.** Uploads are named after their content, so the same picture is stored once and can be cached forever.
 
-**An uploaded icon is removed once a link that used it stops using it**, on this machine or by a merge; one that no link uses at start is swept at start. Icons never used yet are kept. Backgrounds are left to the look (`server/uploads.ts`).
+**An uploaded icon is removed once a link that used it stops using it**, on this machine or by a merge; one that no link uses at start is swept at start. Icons never used yet are kept. Backgrounds are in the same table and have a rule of their own in `server/background.ts`.
 
 **Uploaded SVG files keep their scripts and are made harmless by headers**, set in `server/routes/icons.ts`. They must not be served any other way.
