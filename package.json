@@ -2,6 +2,8 @@
   "name": "portolan",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
+  "repository": "github:raslan/portolan",
   "type": "module",
   "packageManager": "pnpm@11.5.2",
   "engines": {
