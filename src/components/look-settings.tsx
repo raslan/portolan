@@ -8,15 +8,12 @@ import { onFormSubmit } from "@/lib/form";
 import { FONTS } from "@/themes/fonts";
 import { THEME_GROUPS, THEMES } from "@/themes/registry";
 
-/** Settings for how the page looks on this machine. */
+/** Settings for how the page looks. */
 export function LookSettings() {
   const { theme, font, hasBackground, save, background, chooseTheme, chooseFont } = useLook();
   return (
     <div className="grid gap-8">
-      <SettingsSection
-        title="Theme"
-        description="Theme, font and background are for this machine only."
-      >
+      <SettingsSection title="Theme" description="Theme and font are for this server only.">
         <Problem of={[save]} />
         {THEME_GROUPS.map((group) => (
           <div
@@ -83,7 +80,7 @@ function BackgroundSettings({ hasBackground, change }: BackgroundSettingsProps) 
   return (
     <SettingsSection
       title="Background"
-      description="A picture from your device or from an address. This machine keeps its own copy."
+      description="A picture from your device or from an address. All your servers show it, each from its own copy."
     >
       <form onSubmit={submit} noValidate>
         <TextField

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { LinkInput } from "../shared/library.ts";
 import { createApp } from "./app.ts";
 import { createAppearance } from "./appearance.ts";
+import { createBackground } from "./background.ts";
 import { createIconLibrary } from "./icon-library.ts";
 import { createLibrary } from "./library.ts";
 import { createLogin } from "./login.ts";
@@ -41,7 +42,8 @@ export function testMachine(id = "test-machine", database = openDatabase(":memor
   const settings = openSettings(database);
   const library = createLibrary(store, id, settings);
   const uploads = createUploads(images);
-  const sync = createSync(store, library, uploads);
+  const background = createBackground(store, settings, images);
+  const sync = createSync(store, library, uploads, background);
   /** The codes for setting a password that its log would show. */
   const codes: string[] = [];
   const login = createLogin(settings, `secret of ${id}`, (code) => codes.push(code));
@@ -51,7 +53,7 @@ export function testMachine(id = "test-machine", database = openDatabase(":memor
     login,
     icons: createIconLibrary([]),
     uploads,
-    appearance: createAppearance(settings, images),
+    appearance: createAppearance(settings, background),
     joining: createJoining(store, library, settings),
     sync,
     html: readFileSync("index.html", "utf8"),
@@ -73,5 +75,5 @@ export function testMachine(id = "test-machine", database = openDatabase(":memor
     return response;
   }
 
-  return { app, codes, database, library, logIn, send, settings, store, sync };
+  return { app, background, codes, database, images, library, logIn, send, settings, store, sync };
 }

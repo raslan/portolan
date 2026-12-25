@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import sharp from "sharp";
 import { expect, type Machine, openForEditing, test } from "./machine.ts";
 
 async function openServerSettings(page: Page): Promise<void> {
@@ -108,4 +109,20 @@ test("a server with links is only replaced after the owner agrees", async ({
   await expect(names(onNas)).toHaveCount(2);
   await onPi.goto(pi.url);
   await expect(links(onPi)).toHaveText([/Jellyfin/]);
+
+  await onNas.getByRole("tab", { name: "Look" }).click();
+  const picture = sharp({ create: { width: 40, height: 20, channels: 3, background: "teal" } });
+  await onNas.getByLabel("Upload a background").setInputFiles({
+    name: "photo.png",
+    mimeType: "image/png",
+    buffer: await picture.png().toBuffer(),
+  });
+  await expect(onNas.getByRole("button", { name: "Remove background" })).toBeVisible();
+  const image = "document.documentElement.style.getPropertyValue('--page-image')";
+  await expect
+    .poll(async () => {
+      await onPi.reload();
+      return onPi.evaluate(image);
+    })
+    .toContain("/backgrounds/");
 });

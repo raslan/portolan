@@ -8,6 +8,8 @@ type Bytes = Uint8Array<ArrayBuffer>;
 
 const ICON_SIZE = 256;
 const BACKGROUND_SIZE = 2560;
+/** What the name of a background starts with. */
+const BACKGROUND = /^background-/;
 
 /** Turns an upload into an icon named after its content. SVG is kept; the rest is shrunk. */
 export async function prepareIcon(upload: Bytes): Promise<Image> {
@@ -22,9 +24,9 @@ function icon(content: Bytes, type: UploadType): Image {
   return { name: `${hash(content)}.${type}`, content };
 }
 
-/** Whether an icon has the content its name promises. */
+/** Whether an image has the content its name promises. */
 export function isNamedAfter({ name, content }: Image): boolean {
-  return name.startsWith(`${hash(content)}.`);
+  return name.replace(BACKGROUND, "").startsWith(`${hash(content)}.`);
 }
 
 /** Turns a picture into a background that fits a large screen. */
@@ -33,6 +35,11 @@ export async function prepareBackground(picture: Bytes): Promise<Image> {
     const content = await shrink(image, BACKGROUND_SIZE);
     return { name: `background-${hash(content)}.webp`, content };
   });
+}
+
+/** Whether this is a name that `prepareBackground` gives. */
+export function isBackgroundName(name: string): boolean {
+  return /^background-[0-9a-f]{64}\.webp$/.test(name);
 }
 
 async function shrink(image: Sharp, size: number): Promise<Bytes> {

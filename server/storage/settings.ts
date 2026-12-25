@@ -7,7 +7,7 @@ type Setting =
   | "password"
   | "theme"
   | "font"
-  /** The name of the background image. Empty means none. */
+  /** Only on a server that has not started since backgrounds are shared, see background.ts. */
   | "background"
   /** Keys this machine renewed, still accepted for a while. Secret. JSON, see servers.ts. */
   | "retired-keys"

@@ -21,7 +21,7 @@ What the code cannot say about each part. Read the one that covers a file before
 
 - `docs/areas/links.md`: links, scopes, categories, order, icons and how they are stored
 - `docs/areas/login.md`: the password, its first setting and its reset
-- `docs/areas/look.md`: theme, font and background
+- `docs/areas/look.md`: theme, font and the shared background
 - `docs/areas/sync.md`: the servers, joining and leaving, and how they stay the same
 
 ## Decisions
@@ -48,6 +48,10 @@ How it looks:
 - The approved look is the shelf: icons with names straight on the background, groups divided by a line, group names in a left column that moves above on narrow screens.
 - Settings are a page of their own with the section names in the shelf's left column, not a dialog.
 - Loading, empty and error states are each built once in `src/components/`.
+
+Servers:
+
+- The background is shared like the links. A server that joins takes over the group's, and the question about its links says so. It is not asked about a background alone.
 
 Password:
 

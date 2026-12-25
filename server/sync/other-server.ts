@@ -61,6 +61,12 @@ export function otherServer({ address, key }: Pick<Server, "address" | "key">, s
     );
   }
 
+  /** A picture, or undefined if the other machine does not have it either. */
+  async function picture(path: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+    const { ok, body } = await call(path);
+    return ok ? body : undefined;
+  }
+
   return {
     introduce: (): Promise<Introduction> => ask("/sync/introduction", introduction),
     /** Sends everything this machine has and returns everything the other has then. */
@@ -72,11 +78,9 @@ export function otherServer({ address, key }: Pick<Server, "address" | "key">, s
       ask("/sync/welcome", sharedContent, request),
     /** Takes back a request to be welcomed. */
     withdraw: () => ask("/sync/withdraw", z.object({}), {}),
-    /** An uploaded icon, or undefined if the other machine does not have it either. */
-    icon: async (icon: string): Promise<Uint8Array<ArrayBuffer> | undefined> => {
-      const { ok, body } = await call(`/icons/${icon}`);
-      return ok ? body : undefined;
-    },
+    /** An uploaded icon. */
+    icon: (icon: string) => picture(`/icons/${icon}`),
+    background: (name: string) => picture(`/backgrounds/${name}`),
   };
 }
 

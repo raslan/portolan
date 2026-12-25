@@ -83,8 +83,8 @@ function ReplaceQuestion({ replaces, onAnswer }: ReplaceQuestionProps) {
       <AlertDialogContent>
         <AlertDialogTitle>Replace the links on {replaces.server}?</AlertDialogTitle>
         <AlertDialogDescription>
-          {links} on {replaces.server} will be gone, and it takes over the list of the other server.
-          This can't be undone.
+          {links} on {replaces.server} will be gone. It takes over the list and the background of
+          the other server. This can't be undone.
         </AlertDialogDescription>
         <div className="flex flex-wrap justify-end gap-2">
           <AlertDialogCancel

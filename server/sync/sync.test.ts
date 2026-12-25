@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { expect, test, vi } from "vitest";
 import { serverSettings } from "../../shared/servers.ts";
 import { linkCalled } from "../testing.ts";
@@ -104,21 +103,13 @@ test("an uploaded icon follows its link to the other machines", async () => {
   expect(await served.text()).toBe(svg);
 });
 
-test("theme, font and background stay on their own machine", async () => {
+test("theme and font stay on their own machine", async () => {
   const { nas, pi } = await group();
   const before = await (await pi.send("GET", "/")).text();
-  const picture = sharp({ create: { width: 9, height: 9, channels: 3, background: "teal" } });
   await nas.send("PUT", "/api/appearance", { theme: "nord", font: "inter" });
-  await nas.send(
-    "POST",
-    "/api/appearance/background",
-    new Uint8Array(await picture.png().toBuffer()),
-  );
   await settle();
   const onNas = await (await nas.send("GET", "/")).text();
-  for (const part of ['data-theme="nord"', 'data-font="inter"', "url(/backgrounds/"]) {
-    expect(onNas).toContain(part);
-  }
+  for (const part of ['data-theme="nord"', 'data-font="inter"']) expect(onNas).toContain(part);
   expect(await (await pi.send("GET", "/")).text()).toBe(before);
 });
 

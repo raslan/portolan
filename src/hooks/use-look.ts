@@ -4,7 +4,7 @@ import { saveAppearance, saveBackground } from "@/api/appearance";
 import type { RequestFailed } from "@/api/request";
 import { readLook, showBackground, showFont, showTheme } from "@/lib/look";
 
-/** How this machine's page looks. A change shows at once and is then saved on the server. */
+/** How the page looks. A change shows at once and is then saved on the server. */
 export function useLook() {
   const [look, setLook] = useState(readLook);
   const refresh = () => {

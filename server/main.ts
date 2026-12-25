@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { createAppearance } from "./appearance.ts";
+import { createBackground } from "./background.ts";
 import { type Config, DATABASE_FILE, startupConfig } from "./config.ts";
 import { openIconLibrary } from "./icon-library.ts";
 import { createLibrary } from "./library.ts";
@@ -32,7 +33,8 @@ function start({ DATA_FOLDER, PORT }: Config): void {
   const tidy = tidyUploads(images, library);
   tidy.sweep();
   store.onChange(tidy.changed);
-  const sync = createSync(store, library, uploads);
+  const background = createBackground(store, settings, images);
+  const sync = createSync(store, library, uploads, background);
   const login = createLogin(settings, secret, (code) => {
     console.log(`No password is set yet. Open the page and set one with this code: ${code}`);
   });
@@ -41,7 +43,7 @@ function start({ DATA_FOLDER, PORT }: Config): void {
     login,
     icons: openIconLibrary(),
     uploads,
-    appearance: createAppearance(settings, images),
+    appearance: createAppearance(settings, background),
     joining: createJoining(store, library, settings),
     sync,
     html: readFileSync(join(BUILT_PAGE, "index.html"), "utf8"),

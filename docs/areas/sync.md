@@ -30,4 +30,4 @@ A removed server is taken back only by a request whose content lists this machin
 
 **Rows from another machine are checked before they are merged.** One invalid value would spread to every machine and break the page on all of them, with no way to repair it from the page.
 
-**Uploaded icons are fetched from the other machine after an exchange**, and kept only if their content matches their name.
+**Uploaded icons and the background are fetched from the other machine after an exchange**, and kept only if their content matches their name.

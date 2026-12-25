@@ -1,5 +1,6 @@
 import type { Exchange } from "../../shared/servers.ts";
 import { NotInGroup, Refusal, RemovedFromGroup, ServerRefuses } from "../errors.ts";
+import type { Background } from "../background.ts";
 import type { Library } from "../library.ts";
 import type { LibraryStore } from "../storage/library-store.ts";
 import type { LibraryContent } from "../storage/mergeable-content.ts";
@@ -13,7 +14,12 @@ const AFTER_A_CHANGE = 100;
 /** Keeps this machine and all others the same. */
 export type Sync = ReturnType<typeof createSync>;
 
-export function createSync(store: LibraryStore, { links, servers }: Library, uploads: Uploads) {
+export function createSync(
+  store: LibraryStore,
+  { links, servers }: Library,
+  uploads: Uploads,
+  background: Background,
+) {
   const exchanges = new Map<string, Exchange>();
   const queues = new Map<string, Promise<void>>();
   const findOther = (id: string) => servers.others().find((server) => server.id === id);
@@ -32,10 +38,7 @@ export function createSync(store: LibraryStore, { links, servers }: Library, upl
     const theirs = await other.exchange(store.content());
     if (!findOther(id)) return;
     merge(theirs);
-    for (const { icon } of links.list()) {
-      const content = uploads.isMissing(icon) && (await other.icon(icon));
-      if (content) uploads.addCopy(icon, content);
-    }
+    await fetchPictures(other, links.list(), uploads, background);
     exchanges.set(id, { workedAt: Date.now(), problem: null });
   }
 
@@ -78,6 +81,22 @@ export function createSync(store: LibraryStore, { links, servers }: Library, upl
     /** How the last exchange with a server went. */
     exchangeOf: (id: string): Exchange | null => exchanges.get(id) ?? null,
   };
+}
+
+/** Copies the pictures that the shared list names and this machine does not have. */
+async function fetchPictures(
+  other: ReturnType<typeof otherServer>,
+  links: { icon: string }[],
+  uploads: Uploads,
+  background: Background,
+): Promise<void> {
+  for (const { icon } of links) {
+    const content = uploads.isMissing(icon) && (await other.icon(icon));
+    if (content) uploads.addCopy(icon, content);
+  }
+  const name = background.missing();
+  const content = name && (await other.background(name));
+  if (content) background.addCopy(name, content);
 }
 
 /** Refuses a sender that is not in the list, or was removed and is not added back. See sync.md. */

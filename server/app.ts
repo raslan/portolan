@@ -61,7 +61,7 @@ export function createApp(parts: AppParts): Hono {
   app.route("/sync", syncRoutes(library.servers, joining, sync));
   app.route("/icons/uploads", uploadedIconRoute(uploads));
   app.use("/icons/library/*", libraryIcons("/icons/library"));
-  app.route("/backgrounds", backgroundRoute(appearance));
+  app.route("/backgrounds", backgroundRoute(appearance.background));
   app.route("/", indexRoute(html, appearance));
   app.use("/assets/*", builtAssets());
   app.use("*", builtFiles());
