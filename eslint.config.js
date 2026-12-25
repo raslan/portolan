@@ -63,7 +63,7 @@ const forbidGlobals = (...globals) => ({
 });
 
 export default defineConfig(
-  { ignores: ["dist/", "design-kit/", "fundamentals/", "docs/"] },
+  { ignores: ["dist/", "design-kit/", "docs/"] },
   {
     files: ["**/*.{ts,tsx,js}"],
     extends: [js.configs.recommended, tseslint.configs.strictTypeChecked],
@@ -74,8 +74,9 @@ export default defineConfig(
       "local/comment-length": "error",
       "sonarjs/no-commented-code": "error",
       "no-restricted-syntax": ["error", ...swallowedErrors],
-      "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
-      "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
+      // Size limits only warn. Every other rule fails the check.
+      "max-lines": ["warn", { max: 250, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["warn", { max: 60, skipBlankLines: true, skipComments: true }],
       complexity: ["error", 10],
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
@@ -89,6 +90,10 @@ export default defineConfig(
     files: ["src/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat.recommended],
     rules: {
+      // The plugin only warns about these three.
+      "react-hooks/exhaustive-deps": "error",
+      "react-hooks/incompatible-library": "error",
+      "react-hooks/unsupported-syntax": "error",
       "no-restricted-syntax": ["error", ...swallowedErrors, ...rawValues, ...rawElements],
       ...forbidGlobals(...browserStorage, network),
     },

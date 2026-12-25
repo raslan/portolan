@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 
-const NOT_OURS = /^(design-kit|docs|fundamentals)\//;
+const NOT_OURS = /^(design-kit|docs)\//;
 
 /** Runs git and returns the non-empty lines it prints. */
-export function gitLines(...args: string[]): string[] {
+function gitLines(...args: string[]): string[] {
   return execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 }
 

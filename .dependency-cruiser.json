@@ -61,7 +61,7 @@
   "options": {
     "includeOnly": "^(src|server|shared|scripts)/|node_modules|^(node:)?sqlite$",
     "doNotFollow": { "path": "node_modules" },
-    "exclude": { "path": "^(design-kit|dist|docs|fundamentals)/" },
+    "exclude": { "path": "^(design-kit|dist|docs)/" },
     "tsPreCompilationDeps": true,
     "tsConfig": { "fileName": "src/tsconfig.json" }
   }
