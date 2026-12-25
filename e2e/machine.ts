@@ -116,7 +116,7 @@ export const test = base.extend<{
   newMachine: async ({}, use) => {
     const cleanups: (() => Promise<void>)[] = [];
     await use(async ({ hasPassword } = { hasPassword: true }) => {
-      const folder = await mkdtemp(join(tmpdir(), "start-page-"));
+      const folder = await mkdtemp(join(tmpdir(), "portolan-"));
       const machine = new Machine(await freePort(), folder);
       cleanups.push(async () => {
         await machine.stop();

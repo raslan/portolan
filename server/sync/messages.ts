@@ -3,7 +3,10 @@ import { syncedTables } from "../../shared/library.ts";
 import { isOrderKey } from "../order.ts";
 import { type LibraryContent, libraryContent } from "../storage/mergeable-content.ts";
 
-/** The header with the id of the machine that sends a request. Its key goes in Authorization. */
+/**
+ * The header with the id of the machine that sends a request. Its key goes in Authorization. It
+ * keeps its first name, so that servers of different versions still sync while they are updated.
+ */
 export const SENDER = "X-Start-Page-Server";
 
 /** The status that tells another machine that it was removed. Used for nothing else. */

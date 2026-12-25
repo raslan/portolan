@@ -57,7 +57,7 @@ export function otherServer({ address, key }: Pick<Server, "address" | "key">, s
       if (refusal.success) throw new ServerRefuses(refusal.data, status);
     }
     throw new ServerUnreachable(
-      `What answers at ${address} is not a start page, or not the same version.`,
+      `What answers at ${address} is not Portolan, or not the same version.`,
     );
   }
 

@@ -1,7 +1,7 @@
 services:
-  start-page:
+  portolan:
     build: .
-    image: homelab-start-page
+    image: portolan
     restart: unless-stopped
     ports:
       - "8420:8420"

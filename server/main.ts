@@ -50,7 +50,7 @@ function start({ DATA_FOLDER, PORT }: Config): void {
   });
   // serve() uses node:http unless told otherwise, so the cast only narrows its union type.
   const server = serve({ fetch: app.fetch, port: PORT }, () => {
-    console.log(`Start page is running on port ${PORT}`);
+    console.log(`Portolan is running on port ${PORT}`);
     login.needsPassword();
   }) as Server;
   const stopSync = keepSyncing(store, sync);

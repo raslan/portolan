@@ -96,7 +96,7 @@ function LinksPage({ page, wantsToEdit, wantsSettings, ...on }: LinksPageProps) 
 
   return (
     <div className="page-frame">
-      <h1 className="sr-only">Start page</h1>
+      <h1 className="sr-only">Portolan</h1>
       <TopBar
         search={{
           value: search,
